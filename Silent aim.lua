@@ -1,7 +1,8 @@
 -- ============================================================
--- BRINELAND SILENT AIM (CRASH-SAFE: PLAYER + NPC)
--- Covers Gun, Sword, M1 & Skills (Z/X/C/V/F)
--- No camera snap, no auto-fire, no getrawmetatable mutation.
+-- BRINELAND SILENT AIM (GITHUB READY)
+-- Nearest Player + Nearest NPC Buttons
+-- Covers Gun (RE/ShootGunEvent), Skills (Z/X/C/V/F) & Attacks
+-- Does NOT move Camera.CFrame or auto-fire.
 -- ============================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
+local DEFAULT_RANGE = 250
 local SKILL_KEYS = { Z = true, X = true, C = true, V = true, F = true }
 local isCaller = (type(checkcaller) == "function") and checkcaller or function() return false end
 
@@ -26,31 +28,36 @@ local Theme = {
 }
 
 local env = (type(getgenv) == "function" and getgenv()) or _G
-if type(env.BrinelandSafeSilentCleanup) == "function" then
-    pcall(env.BrinelandSafeSilentCleanup)
+
+if type(env.BrinelandGithubSilentCleanup) == "function" then
+    pcall(env.BrinelandGithubSilentCleanup)
 end
 
-local oldGui = PlayerGui:FindFirstChild("BrinelandSafeSilentGui")
+local oldGui = PlayerGui:FindFirstChild("BrinelandGithubSilentGui")
 if oldGui then
     oldGui:Destroy()
 end
 
-local state = env.BrinelandSafeSilentState
+local state = env.BrinelandGithubSilentState
 if type(state) ~= "table" then
     state = {
         PlayerAim     = false,
         NpcAim        = false,
-        Range         = 250,
-        TargetPart    = "Head",
+        Range         = DEFAULT_RANGE,
+        TargetPart    = "Head", -- "Head" or "HumanoidRootPart"
         HookInstalled = false,
-        HookStatus    = "Ready on toggle",
+        HookStatus    = "Ready (Tap a button to enable)",
         CachedPart    = nil,
         LastScan      = 0,
     }
-    env.BrinelandSafeSilentState = state
+    env.BrinelandGithubSilentState = state
 else
     state.PlayerAim = false
     state.NpcAim = false
+    state.Range = state.Range or DEFAULT_RANGE
+    state.TargetPart = state.TargetPart or "Head"
+    state.CachedPart = nil
+    state.LastScan = 0
 end
 
 local function getShootEvent()
@@ -65,9 +72,9 @@ local function getShootEvent()
 end
 
 -- ============================================================
--- TARGET FINDERS (NEAREST PLAYER & NEAREST NPC)
+-- TARGET SELECTION (NEAREST PLAYER & NEAREST NPC)
 -- ============================================================
-local function getCharacterAimPart(model)
+local function getValidAimPart(model)
     if not model or not model:IsA("Model") or model == LocalPlayer.Character then
         return nil, nil
     end
@@ -88,19 +95,21 @@ end
 
 local function findNearestPlayer(myRoot, maxDist)
     local bestPart = nil
-    local best = maxDist
+    local bestDist = maxDist
+
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character then
-            local part, root = getCharacterAimPart(plr.Character)
+            local part, root = getValidAimPart(plr.Character)
             if part and root then
-                local d = (root.Position - myRoot.Position).Magnitude
-                if d <= best then
-                    best = d
+                local dist = (root.Position - myRoot.Position).Magnitude
+                if dist <= bestDist then
+                    bestDist = dist
                     bestPart = part
                 end
             end
         end
     end
+
     return bestPart
 end
 
@@ -113,17 +122,17 @@ local function findNearestNpc(myRoot, maxDist)
     end
 
     local bestPart = nil
-    local best = maxDist
+    local bestDist = maxDist
 
-    local function checkContainer(container)
+    local function scanContainer(container)
         if not container then return end
         for _, child in ipairs(container:GetChildren()) do
             if child:IsA("Model") and not playerChars[child] then
-                local part, root = getCharacterAimPart(child)
+                local part, root = getValidAimPart(child)
                 if part and root then
-                    local d = (root.Position - myRoot.Position).Magnitude
-                    if d <= best then
-                        best = d
+                    local dist = (root.Position - myRoot.Position).Magnitude
+                    if dist <= bestDist then
+                        bestDist = dist
                         bestPart = part
                     end
                 end
@@ -131,12 +140,13 @@ local function findNearestNpc(myRoot, maxDist)
         end
     end
 
-    checkContainer(Workspace)
-    checkContainer(Workspace:FindFirstChild("HurtEffect"))
+    scanContainer(Workspace)
+    scanContainer(Workspace:FindFirstChild("HurtEffect"))
+
     return bestPart
 end
 
-local function getTargetPart()
+local function getActiveTarget()
     if not (state.PlayerAim or state.NpcAim) then
         return nil
     end
@@ -170,15 +180,20 @@ local function getTargetPart()
 end
 
 -- ============================================================
--- SAFE REMOTE REDIRECTION (GUN + SKILLS Z/X/C/V/F + WEAPON/M1)
+-- REMOTE REDIRECTION (GUN + SKILLS Z/X/C/V/F + WEAPON/M1)
 -- ============================================================
-local function isOwnedByLocalChar(inst)
-    local char = LocalPlayer.Character
-    return char ~= nil and typeof(inst) == "Instance" and inst:IsDescendantOf(char)
+local function hasAimCoordinate(args)
+    for i = 1, #args do
+        local t = typeof(args[i])
+        if t == "Vector3" or t == "CFrame" then
+            return true
+        end
+    end
+    return false
 end
 
-local function isRelevantCall(remote, method, args)
-    if typeof(remote) ~= "Instance" or args.n == 0 then
+local function isSkillOrAttackCall(remote, method, args)
+    if typeof(remote) ~= "Instance" or #args == 0 then
         return false
     end
 
@@ -189,49 +204,39 @@ local function isRelevantCall(remote, method, args)
 
     if method == "InvokeServer" and remote:IsA("RemoteFunction") then
         local first = args[1]
-        if type(first) == "string" and SKILL_KEYS[string.upper(first)] then
+        if type(first) == "string" and SKILL_KEYS[string.upper(first)] and hasAimCoordinate(args) then
             return true
         end
-        if isOwnedByLocalChar(remote) then
-            for i = 1, args.n do
-                local t = typeof(args[i])
-                if t == "Vector3" or t == "CFrame" then
-                    return true
-                end
-            end
+        if hasAimCoordinate(args) then
+            return true
         end
     elseif method == "FireServer" and remote:IsA("RemoteEvent") then
-        if isOwnedByLocalChar(remote) or nameLower:find("attack", 1, true) then
-            for i = 1, args.n do
-                local t = typeof(args[i])
-                if t == "Vector3" or t == "CFrame" then
-                    return true
-                end
-            end
+        if hasAimCoordinate(args) and (nameLower:find("attack", 1, true) or nameLower:find("remote", 1, true) or remote.Parent == LocalPlayer.Character) then
+            return true
         end
     end
 
     return false
 end
 
-local function redirectArgs(args, targetPos)
-    local changed = false
-    for i = 1, args.n do
-        local v = args[i]
-        local t = typeof(v)
+local function rewriteAimArgs(args, targetPos)
+    local modified = false
+    for i = 1, #args do
+        local val = args[i]
+        local t = typeof(val)
         if t == "Vector3" then
             args[i] = targetPos
-            changed = true
+            modified = true
         elseif t == "CFrame" then
-            local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = v:GetComponents()
+            local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = val:GetComponents()
             args[i] = CFrame.new(targetPos.X, targetPos.Y, targetPos.Z, r00, r01, r02, r10, r11, r12, r20, r21, r22)
-            changed = true
+            modified = true
         end
     end
-    return changed
+    return modified
 end
 
-local function installSafeHook()
+local function ensureHookInstalled()
     if state.HookInstalled then
         return true
     end
@@ -242,25 +247,25 @@ local function installSafeHook()
     end
 
     local oldNamecall
-    local callback = function(self, ...)
+    local hookFn = function(self, ...)
         if (state.PlayerAim or state.NpcAim) and not isCaller() then
             local method = getnamecallmethod()
             if method == "FireServer" or method == "InvokeServer" then
                 local shootEv = getShootEvent()
-                local args = table.pack(...)
+                local args = { ... }
 
                 if shootEv and self == shootEv and method == "FireServer" then
                     if typeof(args[1]) == "Vector3" then
-                        local ok, targetPart = pcall(getTargetPart)
-                        if ok and targetPart and targetPart.Parent then
-                            args[1] = targetPart.Position
-                            return oldNamecall(self, table.unpack(args, 1, args.n))
+                        local ok, target = pcall(getActiveTarget)
+                        if ok and target and target.Parent then
+                            args[1] = target.Position
+                            return oldNamecall(self, table.unpack(args))
                         end
                     end
-                elseif isRelevantCall(self, method, args) then
-                    local ok, targetPart = pcall(getTargetPart)
-                    if ok and targetPart and targetPart.Parent and redirectArgs(args, targetPart.Position) then
-                        return oldNamecall(self, table.unpack(args, 1, args.n))
+                elseif isSkillOrAttackCall(self, method, args) then
+                    local ok, target = pcall(getActiveTarget)
+                    if ok and target and target.Parent and rewriteAimArgs(args, target.Position) then
+                        return oldNamecall(self, table.unpack(args))
                     end
                 end
             end
@@ -270,11 +275,11 @@ local function installSafeHook()
     end
 
     if type(newcclosure) == "function" then
-        callback = newcclosure(callback)
+        hookFn = newcclosure(hookFn)
     end
 
     local ok, err = pcall(function()
-        oldNamecall = hookmetamethod(game, "__namecall", callback)
+        oldNamecall = hookmetamethod(game, "__namecall", hookFn)
     end)
 
     if not ok or not oldNamecall then
@@ -283,7 +288,7 @@ local function installSafeHook()
     end
 
     state.HookInstalled = true
-    state.HookStatus = "Crash-safe hook active (No Camera Snap)"
+    state.HookStatus = "Active (Camera stays still)"
     return true
 end
 
@@ -298,9 +303,9 @@ local function connect(signal, cb)
 end
 
 local function round(obj, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = obj
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = obj
 end
 
 local function stroke(obj, color, thickness)
@@ -313,7 +318,7 @@ local function stroke(obj, color, thickness)
 end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "BrinelandSafeSilentGui"
+gui.Name = "BrinelandGithubSilentGui"
 gui.ResetOnSpawn = false
 gui.Parent = PlayerGui
 
@@ -404,13 +409,13 @@ local function refreshUi()
 
     partBtn.Text = "Hit Part: " .. (state.TargetPart == "Head" and "Head" or "Body")
 
-    local modeText = (state.PlayerAim or state.NpcAim) and "Active" or "Off"
-    status.Text = string.format("Status: %s • %d studs\n%s", modeText, state.Range, state.HookStatus)
+    local modeLabel = (state.PlayerAim or state.NpcAim) and "Redirecting" or "Off"
+    status.Text = string.format("%s • %d studs\n%s", modeLabel, state.Range, state.HookStatus)
 end
 
 connect(playerBtn.MouseButton1Click, function()
     if not state.PlayerAim then
-        if installSafeHook() then
+        if ensureHookInstalled() then
             state.PlayerAim = true
             state.CachedPart = nil
         end
@@ -423,7 +428,7 @@ end)
 
 connect(npcBtn.MouseButton1Click, function()
     if not state.NpcAim then
-        if installSafeHook() then
+        if ensureHookInstalled() then
             state.NpcAim = true
             state.CachedPart = nil
         end
@@ -475,15 +480,15 @@ local function cleanup()
         pcall(function() c:Disconnect() end)
     end
     table.clear(connections)
-    if env.BrinelandSafeSilentCleanup == cleanup then
-        env.BrinelandSafeSilentCleanup = nil
+    if env.BrinelandGithubSilentCleanup == cleanup then
+        env.BrinelandGithubSilentCleanup = nil
     end
     if gui and gui.Parent then
         gui:Destroy()
     end
 end
 
-env.BrinelandSafeSilentCleanup = cleanup
+env.BrinelandGithubSilentCleanup = cleanup
 connect(close.MouseButton1Click, cleanup)
 connect(gui.Destroying, cleanup)
 
