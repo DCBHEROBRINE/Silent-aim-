@@ -1,52 +1,16 @@
-name: Brineland
-version: 1.0
-main: me.brineland.Brineland
-api-version: '26.3'
-description: Essentials-style plugin for Brineland
-
-commands:
-  sethome: {usage: "/sethome [name]", permission: brineland.use}
-  home: {usage: "/home [name]", permission: brineland.use}
-  delhome: {usage: "/delhome [player:]<name>", permission: brineland.use}
-  setwarp: {usage: "/setwarp <name>", permission: brineland.admin}
-  warp: {usage: "/warp <name>", permission: brineland.use}
-  delwarp: {usage: "/delwarp <name>", permission: brineland.admin}
-  tpa: {usage: "/tpa <player>", permission: brineland.use}
-  tpaccept: {usage: "/tpaccept", permission: brineland.use}
-  tp: {usage: "/tp <player>", permission: brineland.admin}
-  tphere: {usage: "/tphere <player>", permission: brineland.admin}
-  tpo: {usage: "/tpo <player>", permission: brineland.admin}
-  back: {usage: "/back [player]", permission: brineland.use}
-  setspawn: {usage: "/setspawn", permission: brineland.admin}
-  spawn: {usage: "/spawn", permission: brineland.use}
-  kit: {usage: "/kit <name>", permission: brineland.use}
-  createkit: {usage: "/createkit <name> <delay-seconds>", permission: brineland.admin}
-  delkit: {usage: "/delkit <name>", permission: brineland.admin}
-  kick: {usage: "/kick <player> [reason]", permission: brineland.admin}
-  mute: {usage: "/mute <player> [duration] [reason]", permission: brineland.admin}
-  tempban: {usage: "/tempban <player> <duration> [reason]", permission: brineland.admin}
-  setjail: {usage: "/setjail <name>", permission: brineland.admin}
-  jail: {usage: "/jail <player> <jailname> [time]", permission: brineland.admin}
-  deljail: {usage: "/deljail <name>", permission: brineland.admin}
-  invsee: {usage: "/invsee <player>", permission: brineland.admin}
-  broadcast: {usage: "/broadcast <message>", permission: brineland.admin}
-  gc: {usage: "/gc", permission: brineland.admin}
-  fly: {usage: "/fly [player]", permission: brineland.admin}
-  god: {usage: "/god [player]", permission: brineland.admin}
-  heal: {usage: "/heal [player]", permission: brineland.admin}
-  feed: {usage: "/feed [player]", permission: brineland.admin}
-  repair: {usage: "/repair [hand|all]", permission: brineland.admin}
-  gamemode: {usage: "/gamemode <mode> [player]", aliases: [gm], permission: brineland.admin}
-  time: {usage: "/time <day|night>", permission: brineland.admin}
-  weather: {usage: "/weather <sun|storm|rain> [seconds]", permission: brineland.admin}
-  afk: {usage: "/afk [message]", permission: brineland.use}
-  msg: {usage: "/msg <player> <message>", aliases: [message], permission: brineland.use}
-  spawner: {usage: "/spawner [mob] [delay-seconds]", permission: brineland.admin}
-  bigtree: {usage: "/bigtree [tree|redwood|jungle|darkoak]", permission: brineland.admin}
-  status: {usage: "/status [player]", aliases: [stats], permission: brineland.use}
-
-permissions:
-  brineland.use:
-    default: true
-  brineland.admin:
-    default: op
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: mvn -B package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Brineland
+          path: target/Brineland.jar
