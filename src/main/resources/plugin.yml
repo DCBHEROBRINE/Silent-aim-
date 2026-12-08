@@ -1,7 +1,7 @@
 name: Brineland
 version: 1.0
 main: me.brineland.Brineland
-api-version: '1.21'
+api-version: '26.3'
 description: Essentials-style plugin for Brineland
 
 commands:
