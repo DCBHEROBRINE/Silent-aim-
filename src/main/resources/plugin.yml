@@ -44,6 +44,12 @@ commands:
   spawner: {usage: "/spawner [mob] [delay-seconds]", permission: brineland.admin}
   bigtree: {usage: "/bigtree [tree|redwood|jungle|darkoak]", permission: brineland.admin}
   status: {usage: "/status [player]", aliases: [stats], permission: brineland.use}
+  skin: {usage: "/skin [player|reset|gui]", permission: brineland.use}
+  cape: {usage: "/cape [color|off|gui]", permission: brineland.use}
+  npc: {usage: "/npc <create|remove|select|list|rename|tphere|tp|type|lookclose|glow|hand|command>", permission: brineland.admin}
+  template: {usage: "/template <create|apply|delete|list> <name>", permission: brineland.admin}
+  citizens: {usage: "/citizens <save|reload|clean>", permission: brineland.admin}
+  shopkeeper: {usage: "/shopkeeper [npc|mob_type|list|remove|...]", permission: brineland.use}
 
 permissions:
   brineland.use:
