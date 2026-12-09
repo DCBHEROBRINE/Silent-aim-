@@ -174,10 +174,11 @@ public class AntiCheat implements Listener {
         }
         // ---- fly
         double dy = t.getY() - f.getY();
+        boolean onGround = false, speedFlagged = false;
         if (grounded(p) || special(p)) {
             d.air = 0;
             d.hover = 0;
-            d.safe = t.clone();
+            onGround = true; // safe spot is saved AFTER the speed check below
         } else {
             d.air++;
             boolean boosted = p.hasPotionEffect(PotionEffectType.JUMP_BOOST) || p.hasPotionEffect(PotionEffectType.LEVITATION)
@@ -203,10 +204,12 @@ public class AntiCheat implements Listener {
             if (under == Material.ICE || under == Material.PACKED_ICE || under == Material.BLUE_ICE || under == Material.FROSTED_ICE)
                 max *= 1.8;
             if (h > max) {
+                speedFlagged = true;
                 flag(p, "speed", 1 + (h - max) * 5, String.format("%.2f b/tick (max %.2f)", h, max));
                 setback(p, d);
             }
         }
+        if (onGround && !speedFlagged) d.safe = t.clone();
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -342,4 +345,4 @@ public class AntiCheat implements Listener {
     private org.bukkit.inventory.EquipmentSlot EquipmentSlot_HAND() {
         return org.bukkit.inventory.EquipmentSlot.HAND;
     }
-}
+            }
