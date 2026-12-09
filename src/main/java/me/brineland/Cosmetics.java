@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -118,6 +119,16 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
     ProfileProperty prop(String entry) {
         String[] x = dec(entry);
         return new ProfileProperty("textures", x[1], x[2].isEmpty() ? null : x[2]);
+    }
+
+    boolean vanished(Player p) {
+        Extras x = ((Brineland) pl).extras;
+        return x != null && x.vanished.contains(p.getUniqueId());
+    }
+
+    /** vanished or spectating players must not leave visible capes / trails behind. */
+    boolean hidden(Player p) {
+        return vanished(p) || p.getGameMode() == GameMode.SPECTATOR;
     }
 
     boolean admin(Player p) {
@@ -344,7 +355,12 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
     void refresh(Player p) {
         for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.hidePlayer(pl, p);
         Bukkit.getScheduler().runTaskLater(pl, () -> {
-            for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.showPlayer(pl, p);
+            boolean van = vanished(p);
+            for (Player o : Bukkit.getOnlinePlayers()) {
+                if (o == p) continue;
+                if (van && !o.hasPermission("brineland.admin")) continue; // keep /vanish working
+                o.showPlayer(pl, p);
+            }
         }, 3L);
     }
 
@@ -555,7 +571,7 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
         for (Player p : Bukkit.getOnlinePlayers()) {
             String u = p.getUniqueId().toString();
             String t = cfg.getString("trails." + u);
-            if (t != null && !p.isDead()) {
+            if (t != null && !p.isDead() && !hidden(p)) {
                 Particle pt = trail(t);
                 if (pt != null) p.getWorld().spawnParticle(pt, p.getLocation().add(0, 1.0, 0), 4, 0.35, 0.5, 0.35, 0.01);
             }
@@ -586,6 +602,8 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
                 en.setValue(plate(p, m));
                 continue;
             }
+            boolean hide = hidden(p);
+            if (d.isVisibleByDefault() == hide) d.setVisibleByDefault(!hide);
             Location l = p.getLocation();
             l.setPitch(0);
             d.teleport(l);
@@ -757,8 +775,12 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
                 say(p, "Particle trail on.");
             }
         } else {
-            setCape(p, a[0].replace('-', '_'), true);
-            if (capes.containsKey(p.getUniqueId())) say(p, "Cape equipped!");
+            String col = a[0].replace('-', '_');
+            if (capeMat(col) == null) say(p, "Unknown color. Colors: " + String.join(", ", COLORS).toLowerCase());
+            else {
+                setCape(p, col, true);
+                say(p, "Cape equipped!");
+            }
         }
         return true;
     }
@@ -795,6 +817,16 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         String u = p.getUniqueId().toString();
+        // refresh the saved ORIGINAL skin at every login (before our skin is applied),
+        // so /skin clear never restores an outdated skin
+        ProfileProperty real = tex(p.getPlayerProfile());
+        if (real != null) {
+            String enc = enc("original", real);
+            if (!enc.equals(cfg.getString("orig." + u))) {
+                cfg.set("orig." + u, enc);
+                save();
+            }
+        }
         String entry = cfg.getString("skins." + u);
         if (entry != null) {
             PlayerProfile pr = p.getPlayerProfile();
@@ -819,4 +851,4 @@ public class Cosmetics implements Listener, CommandExecutor, TabCompleter {
     public void onQuit(PlayerQuitEvent e) {
         removeCape(e.getPlayer());
     }
-}
+                }
