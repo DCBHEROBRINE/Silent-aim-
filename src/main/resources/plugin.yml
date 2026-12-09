@@ -1,58 +1,417 @@
 name: Brineland
-version: 1.0
+version: '2.0'
 main: me.brineland.Brineland
 api-version: '26.3'
-description: Essentials-style plugin for Brineland
-
+description: Essentials, NPCs, shops, skins, anti-cheat and more for Brineland
 commands:
-  sethome: {usage: "/sethome [name]", permission: brineland.use}
-  home: {usage: "/home [name]", permission: brineland.use}
-  delhome: {usage: "/delhome [player:]<name>", permission: brineland.use}
-  setwarp: {usage: "/setwarp <name>", permission: brineland.admin}
-  warp: {usage: "/warp <name>", permission: brineland.use}
-  delwarp: {usage: "/delwarp <name>", permission: brineland.admin}
-  tpa: {usage: "/tpa <player>", permission: brineland.use}
-  tpaccept: {usage: "/tpaccept", permission: brineland.use}
-  tp: {usage: "/tp <player>", permission: brineland.admin}
-  tphere: {usage: "/tphere <player>", permission: brineland.admin}
-  tpo: {usage: "/tpo <player>", permission: brineland.admin}
-  back: {usage: "/back [player]", permission: brineland.use}
-  setspawn: {usage: "/setspawn", permission: brineland.admin}
-  spawn: {usage: "/spawn", permission: brineland.use}
-  kit: {usage: "/kit <name>", permission: brineland.use}
-  createkit: {usage: "/createkit <name> <delay-seconds>", permission: brineland.admin}
-  delkit: {usage: "/delkit <name>", permission: brineland.admin}
-  kick: {usage: "/kick <player> [reason]", permission: brineland.admin}
-  mute: {usage: "/mute <player> [duration] [reason]", permission: brineland.admin}
-  tempban: {usage: "/tempban <player> <duration> [reason]", permission: brineland.admin}
-  setjail: {usage: "/setjail <name>", permission: brineland.admin}
-  jail: {usage: "/jail <player> <jailname> [time]", permission: brineland.admin}
-  deljail: {usage: "/deljail <name>", permission: brineland.admin}
-  invsee: {usage: "/invsee <player>", permission: brineland.admin}
-  broadcast: {usage: "/broadcast <message>", permission: brineland.admin}
-  gc: {usage: "/gc", permission: brineland.admin}
-  fly: {usage: "/fly [player]", permission: brineland.admin}
-  god: {usage: "/god [player]", permission: brineland.admin}
-  heal: {usage: "/heal [player]", permission: brineland.admin}
-  feed: {usage: "/feed [player]", permission: brineland.admin}
-  repair: {usage: "/repair [hand|all]", permission: brineland.admin}
-  gamemode: {usage: "/gamemode <mode> [player]", aliases: [gm], permission: brineland.admin}
-  time: {usage: "/time <day|night>", permission: brineland.admin}
-  weather: {usage: "/weather <sun|storm|rain> [seconds]", permission: brineland.admin}
-  afk: {usage: "/afk [message]", permission: brineland.use}
-  msg: {usage: "/msg <player> <message>", aliases: [message], permission: brineland.use}
-  spawner: {usage: "/spawner [mob] [delay-seconds]", permission: brineland.admin}
-  bigtree: {usage: "/bigtree [tree|redwood|jungle|darkoak]", permission: brineland.admin}
-  status: {usage: "/status [player]", aliases: [stats], permission: brineland.use}
-  skin: {usage: "/skin [player|reset|gui]", permission: brineland.use}
-  cape: {usage: "/cape [color|off|gui]", permission: brineland.use}
-  npc: {usage: "/npc <create|remove|select|list|rename|tphere|tp|type|lookclose|glow|hand|command>", permission: brineland.admin}
-  template: {usage: "/template <create|apply|delete|list> <name>", permission: brineland.admin}
-  citizens: {usage: "/citizens <save|reload|clean>", permission: brineland.admin}
-  shopkeeper: {usage: "/shopkeeper [npc|mob_type|list|remove|...]", permission: brineland.use}
-
+  sethome:
+    usage: /sethome [name]
+    permission: brineland.sethome
+  home:
+    usage: /home [name]
+    permission: brineland.home
+  delhome:
+    usage: /delhome [player:]<name>
+    permission: brineland.delhome
+  setwarp:
+    usage: /setwarp <name>
+    permission: brineland.setwarp
+  warp:
+    usage: /warp <name>
+    permission: brineland.warp
+  delwarp:
+    usage: /delwarp <name>
+    permission: brineland.delwarp
+  tpa:
+    usage: /tpa <player>
+    permission: brineland.tpa
+  tpaccept:
+    usage: /tpaccept
+    permission: brineland.tpaccept
+  tp:
+    usage: /tp <player>
+    permission: brineland.tp
+  tphere:
+    usage: /tphere <player>
+    permission: brineland.tphere
+  tpo:
+    usage: /tpo <player>
+    permission: brineland.tpo
+  back:
+    usage: /back [player]
+    permission: brineland.back
+  setspawn:
+    usage: /setspawn
+    permission: brineland.setspawn
+  spawn:
+    usage: /spawn
+    permission: brineland.spawn
+  kit:
+    usage: /kit <name>
+    permission: brineland.kit
+  createkit:
+    usage: /createkit <name> <delay-seconds>
+    permission: brineland.createkit
+  delkit:
+    usage: /delkit <name>
+    permission: brineland.delkit
+  kick:
+    usage: /kick <player> [reason]
+    permission: brineland.kick
+  mute:
+    usage: /mute <player> [duration] [reason]
+    permission: brineland.mute
+  tempban:
+    usage: /tempban <player> <duration> [reason]
+    permission: brineland.tempban
+  setjail:
+    usage: /setjail <name>
+    permission: brineland.setjail
+  jail:
+    usage: /jail <player> <jailname> [time]
+    permission: brineland.jail
+  deljail:
+    usage: /deljail <name>
+    permission: brineland.deljail
+  invsee:
+    usage: /invsee <player>
+    permission: brineland.invsee
+  broadcast:
+    usage: /broadcast <message>
+    permission: brineland.broadcast
+  gc:
+    usage: /gc
+    permission: brineland.gc
+  fly:
+    usage: /fly [player]
+    permission: brineland.fly
+  god:
+    usage: /god [player]
+    permission: brineland.god
+  heal:
+    usage: /heal [player]
+    permission: brineland.heal
+  feed:
+    usage: /feed [player]
+    permission: brineland.feed
+  repair:
+    usage: /repair [hand|all]
+    permission: brineland.repair
+  gamemode:
+    usage: /gamemode <mode> [player]
+    aliases:
+    - gm
+    permission: brineland.gamemode
+  time:
+    usage: /time <day|night>
+    permission: brineland.time
+  weather:
+    usage: /weather <sun|storm|rain> [seconds]
+    permission: brineland.weather
+  afk:
+    usage: /afk [message]
+    permission: brineland.afk
+  msg:
+    usage: /msg <player> <message>
+    aliases:
+    - message
+    permission: brineland.msg
+  spawner:
+    usage: /spawner [mob] [delay-seconds]
+    permission: brineland.spawner
+  bigtree:
+    usage: /bigtree [tree|redwood|jungle|darkoak]
+    permission: brineland.bigtree
+  status:
+    usage: /status [player]
+    aliases:
+    - stats
+    permission: brineland.status
+  skin:
+    usage: /skin <name> | set | url | clear | update | undo | random | search | history | favourite | edit | help
+    permission: brineland.skin
+  cape:
+    usage: /cape [color|parrot|particles|off|gui]
+    permission: brineland.cape
+  npc:
+    usage: /npc <create|remove|select|list|rename|tphere|tp|move|type|lookclose|glow|hand|wander|follow|path|pathto|pathopt|pausepathfinding|passive|aggressive|pickupitems|command|text|trait>
+    permission: brineland.npc
+  template:
+    usage: /template <create|apply|delete|list> <name>
+    permission: brineland.template
+  citizens:
+    usage: /citizens <save|reload|clean>
+    permission: brineland.citizens
+  shopkeeper:
+    usage: /shopkeeper [npc|mob_type|list|remove|...]
+    permission: brineland.shopkeeper
+  settings:
+    usage: /settings
+    aliases:
+    - serversettings
+    permission: brineland.settings
+  cam:
+    usage: /cam <player|exit>
+    permission: brineland.cam
+  ei:
+    usage: /ei <editor|create|give|giveall|take|clear|reload|delete>
+    permission: brineland.ei
+  rtp:
+    usage: /rtp
+    permission: brineland.rtp
+  sit:
+    usage: /sit
+    permission: brineland.sit
+  lay:
+    usage: /lay
+    permission: brineland.lay
+  hat:
+    usage: /hat
+    permission: brineland.hat
+  launch:
+    usage: /launch [player]
+    permission: brineland.launch
+  lightning:
+    usage: /lightning [player]
+    permission: brineland.lightning
+  slap:
+    usage: /slap <player>
+    permission: brineland.slap
+  freeze:
+    usage: /freeze <player>
+    permission: brineland.freeze
+  vanish:
+    usage: /vanish
+    aliases:
+    - v
+    permission: brineland.vanish
+  clearchat:
+    usage: /clearchat
+    aliases:
+    - cc
+    permission: brineland.clearchat
+  lockchat:
+    usage: /lockchat
+    permission: brineland.lockchat
+  ping:
+    usage: /ping [player]
+    permission: brineland.ping
+  chunkloader:
+    usage: /chunkloader <here|spawn|list|remove|clear> [radius]
+    aliases:
+    - chunkload
+    permission: brineland.chunkloader
+  viewdistance:
+    usage: /viewdistance <2-32|reset>
+    aliases:
+    - vd
+    permission: brineland.viewdistance
+  brineland:
+    usage: /brineland [help|doctor]
+    aliases:
+    - bl
+    permission: brineland.brineland
 permissions:
-  brineland.use:
-    default: true
+  brineland.sethome:
+    default: op
+  brineland.home:
+    default: op
+  brineland.delhome:
+    default: op
+  brineland.setwarp:
+    default: op
+  brineland.warp:
+    default: op
+  brineland.delwarp:
+    default: op
+  brineland.tpa:
+    default: op
+  brineland.tpaccept:
+    default: op
+  brineland.tp:
+    default: op
+  brineland.tphere:
+    default: op
+  brineland.tpo:
+    default: op
+  brineland.back:
+    default: op
+  brineland.setspawn:
+    default: op
+  brineland.spawn:
+    default: op
+  brineland.kit:
+    default: op
+  brineland.createkit:
+    default: op
+  brineland.delkit:
+    default: op
+  brineland.kick:
+    default: op
+  brineland.mute:
+    default: op
+  brineland.tempban:
+    default: op
+  brineland.setjail:
+    default: op
+  brineland.jail:
+    default: op
+  brineland.deljail:
+    default: op
+  brineland.invsee:
+    default: op
+  brineland.broadcast:
+    default: op
+  brineland.gc:
+    default: op
+  brineland.fly:
+    default: op
+  brineland.god:
+    default: op
+  brineland.heal:
+    default: op
+  brineland.feed:
+    default: op
+  brineland.repair:
+    default: op
+  brineland.gamemode:
+    default: op
+  brineland.time:
+    default: op
+  brineland.weather:
+    default: op
+  brineland.afk:
+    default: op
+  brineland.msg:
+    default: op
+  brineland.spawner:
+    default: op
+  brineland.bigtree:
+    default: op
+  brineland.status:
+    default: op
+  brineland.skin:
+    default: op
+  brineland.cape:
+    default: op
+  brineland.npc:
+    default: op
+  brineland.template:
+    default: op
+  brineland.citizens:
+    default: op
+  brineland.shopkeeper:
+    default: op
+  brineland.settings:
+    default: op
+  brineland.cam:
+    default: op
+  brineland.ei:
+    default: op
+  brineland.rtp:
+    default: op
+  brineland.sit:
+    default: op
+  brineland.lay:
+    default: op
+  brineland.hat:
+    default: op
+  brineland.launch:
+    default: op
+  brineland.lightning:
+    default: op
+  brineland.slap:
+    default: op
+  brineland.freeze:
+    default: op
+  brineland.vanish:
+    default: op
+  brineland.clearchat:
+    default: op
+  brineland.lockchat:
+    default: op
+  brineland.ping:
+    default: op
+  brineland.chunkloader:
+    default: op
+  brineland.viewdistance:
+    default: op
+  brineland.brineland:
+    default: op
   brineland.admin:
     default: op
+    description: Staff powers (bypass cooldowns, manage others)
+  brineland.alerts:
+    default: op
+    description: See anti-cheat alerts
+  brineland.bypass:
+    default: false
+    description: Ignored by the anti-cheat
+  brineland.*:
+    default: op
+    children:
+      brineland.sethome: true
+      brineland.home: true
+      brineland.delhome: true
+      brineland.setwarp: true
+      brineland.warp: true
+      brineland.delwarp: true
+      brineland.tpa: true
+      brineland.tpaccept: true
+      brineland.tp: true
+      brineland.tphere: true
+      brineland.tpo: true
+      brineland.back: true
+      brineland.setspawn: true
+      brineland.spawn: true
+      brineland.kit: true
+      brineland.createkit: true
+      brineland.delkit: true
+      brineland.kick: true
+      brineland.mute: true
+      brineland.tempban: true
+      brineland.setjail: true
+      brineland.jail: true
+      brineland.deljail: true
+      brineland.invsee: true
+      brineland.broadcast: true
+      brineland.gc: true
+      brineland.fly: true
+      brineland.god: true
+      brineland.heal: true
+      brineland.feed: true
+      brineland.repair: true
+      brineland.gamemode: true
+      brineland.time: true
+      brineland.weather: true
+      brineland.afk: true
+      brineland.msg: true
+      brineland.spawner: true
+      brineland.bigtree: true
+      brineland.status: true
+      brineland.skin: true
+      brineland.cape: true
+      brineland.npc: true
+      brineland.template: true
+      brineland.citizens: true
+      brineland.shopkeeper: true
+      brineland.settings: true
+      brineland.cam: true
+      brineland.ei: true
+      brineland.rtp: true
+      brineland.sit: true
+      brineland.lay: true
+      brineland.hat: true
+      brineland.launch: true
+      brineland.lightning: true
+      brineland.slap: true
+      brineland.freeze: true
+      brineland.vanish: true
+      brineland.clearchat: true
+      brineland.lockchat: true
+      brineland.ping: true
+      brineland.chunkloader: true
+      brineland.viewdistance: true
+      brineland.brineland: true
+      brineland.admin: true
+      brineland.alerts: true
