@@ -23,7 +23,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class Brineland extends JavaPlugin implements Listener {
+public class Brineland extends JavaPlugin implements Listener, TabCompleter {
 
     static final String P = ChatColor.AQUA + "[Brineland] " + ChatColor.GRAY;
     static final String[] MOBS = {"ZOMBIE", "SKELETON", "CREEPER", "SPIDER", "CAVE_SPIDER", "ENDERMAN", "BLAZE",
@@ -46,8 +46,9 @@ public class Brineland extends JavaPlugin implements Listener {
     }
 
     private File file;
-    private YamlConfiguration d;
+    YamlConfiguration d;
     private final long start = System.currentTimeMillis();
+    Extras extras;
     private final Map<UUID, Location> back = new HashMap<>();
     private final Map<UUID, UUID> tpa = new HashMap<>();
     private final Map<UUID, Long> mutes = new ConcurrentHashMap<>();
@@ -64,12 +65,19 @@ public class Brineland extends JavaPlugin implements Listener {
         if (ms != null) for (String u : ms.getKeys(false)) mutes.put(UUID.fromString(u), d.getLong("mutes." + u));
         for (String name : getDescription().getCommands().keySet()) {
             PluginCommand pc = getCommand(name);
-            if (pc != null) pc.setExecutor(this);
+            if (pc != null) {
+                pc.setExecutor(this);
+                pc.setTabCompleter(this);
+            }
         }
         Bukkit.getPluginManager().registerEvents(this, this);
         new Cosmetics(this); // skin changer + capes
         Npcs npcs = new Npcs(this); // NPCs
         npcs.shops = new Shops(this, npcs); // shopkeepers
+        Settings settings = new Settings(this); // /settings, /cam
+        extras = new Extras(this, settings); // rtp, sit, lay, fun, chunk loader, sleep, home GUI
+        new AntiCheat(this, settings); // anti-cheat
+        new Items(this); // /ei
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 20, 20);
         Bukkit.getScheduler().runTaskTimer(this, this::save, 6000, 6000);
     }
@@ -249,6 +257,10 @@ public class Brineland extends JavaPlugin implements Listener {
                 break;
             }
             case "home": {
+                if (a.length == 0 && extras != null) {
+                    extras.openHomes(p);
+                    break;
+                }
                 String h = a.length > 0 ? k(a[0]) : "home";
                 Location x = (Location) d.get("homes." + p.getUniqueId() + "." + h);
                 if (x == null) {
@@ -614,6 +626,9 @@ public class Brineland extends JavaPlugin implements Listener {
                 if (a.length < 1) return false;
                 if (a[0].equalsIgnoreCase("day")) p.getWorld().setTime(1000);
                 else if (a[0].equalsIgnoreCase("night")) p.getWorld().setTime(13000);
+                else if (a[0].equalsIgnoreCase("noon")) p.getWorld().setTime(6000);
+                else if (a[0].equalsIgnoreCase("midnight")) p.getWorld().setTime(18000);
+                else if (a[0].matches("\\d+")) p.getWorld().setTime(Long.parseLong(a[0]) % 24000);
                 else return false;
                 say(p, "Time set to " + a[0].toLowerCase() + ".");
                 break;
@@ -799,4 +814,79 @@ public class Brineland extends JavaPlugin implements Listener {
             plant(p, g.loc, tree(g.opts.get(i)));
         }
     }
-}
+    // ------------------------------------------------------------ tab completion
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        java.util.List<String> o = new java.util.ArrayList<>();
+        String n = c.getName().toLowerCase();
+        int i = a.length;
+        Player pl = s instanceof Player ? (Player) s : null;
+        switch (n) {
+            case "time":
+                if (i == 1) o.addAll(Tab.of("day", "night", "noon", "midnight"));
+                break;
+            case "weather":
+                if (i == 1) o.addAll(Tab.of("sun", "rain", "storm"));
+                break;
+            case "gamemode":
+                if (i == 1) o.addAll(Tab.of("survival", "creative", "adventure", "spectator"));
+                else if (i == 2) o.addAll(Tab.players());
+                break;
+            case "repair":
+                if (i == 1) o.addAll(Tab.of("hand", "all"));
+                break;
+            case "bigtree":
+                if (i == 1) o.addAll(Tab.of(TREES));
+                break;
+            case "spawner":
+                if (i == 1) for (String m : MOBS) o.add(m.toLowerCase());
+                break;
+            case "home":
+            case "delhome":
+                if (i == 1 && pl != null) {
+                    org.bukkit.configuration.ConfigurationSection hs = d.getConfigurationSection("homes." + pl.getUniqueId());
+                    if (hs != null) o.addAll(hs.getKeys(false));
+                }
+                break;
+            case "warp":
+            case "delwarp":
+                if (i == 1) {
+                    org.bukkit.configuration.ConfigurationSection ws = d.getConfigurationSection("warps");
+                    if (ws != null) o.addAll(ws.getKeys(false));
+                }
+                break;
+            case "kit":
+            case "delkit":
+                if (i == 1) {
+                    org.bukkit.configuration.ConfigurationSection ks = d.getConfigurationSection("kits");
+                    if (ks != null) o.addAll(ks.getKeys(false));
+                }
+                break;
+            case "jail":
+            case "deljail":
+                if (i == 1 && n.equals("jail")) o.addAll(Tab.players());
+                else if ((i == 2 && n.equals("jail")) || (i == 1 && n.equals("deljail"))) {
+                    org.bukkit.configuration.ConfigurationSection js = d.getConfigurationSection("jails");
+                    if (js != null) o.addAll(js.getKeys(false));
+                }
+                break;
+            case "tempban":
+                if (i == 1) o.addAll(Tab.players());
+                else if (i == 2) o.addAll(Tab.of("30m", "1h", "1d", "7d", "30d"));
+                break;
+            case "mute":
+                if (i == 1) o.addAll(Tab.players());
+                else if (i == 2) o.addAll(Tab.of("10m", "1h", "1d"));
+                break;
+            case "tpa": case "tp": case "tphere": case "tpo": case "kick": case "invsee": case "msg":
+            case "fly": case "god": case "heal": case "feed": case "status": case "back":
+                if (i == 1) o.addAll(Tab.players());
+                break;
+            case "weather2":
+                break;
+            default:
+                break;
+        }
+        return Tab.filter(o, a);
+    }
+            }
