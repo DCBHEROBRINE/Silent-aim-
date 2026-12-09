@@ -49,6 +49,7 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
     YamlConfiguration d;
     private final long start = System.currentTimeMillis();
     Extras extras;
+    Pov pov;
     private final Map<UUID, Location> back = new HashMap<>();
     private final Map<UUID, UUID> tpa = new HashMap<>();
     private final Map<UUID, Long> mutes = new ConcurrentHashMap<>();
@@ -76,6 +77,7 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
         npcs.shops = new Shops(this, npcs); // shopkeepers
         Settings settings = new Settings(this); // /settings, /cam
         extras = new Extras(this, settings); // rtp, sit, lay, fun, chunk loader, sleep, home GUI
+        pov = new Pov(this, settings); // /pov second camera
         new AntiCheat(this, settings); // anti-cheat
         new Items(this); // /ei
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 20, 20);
@@ -84,6 +86,7 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
 
     @Override
     public void onDisable() {
+        if (pov != null) pov.stopAll();
         save();
     }
 
@@ -98,6 +101,11 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
     // runs every second: playtime + jail handling
     void tick() {
         long now = System.currentTimeMillis();
+        mutes.entrySet().removeIf(en -> { // purge expired mutes from memory AND data.yml
+            if (now <= en.getValue()) return false;
+            d.set("mutes." + en.getKey(), null);
+            return true;
+        });
         for (Player p : Bukkit.getOnlinePlayers()) {
             String u = p.getUniqueId().toString();
             d.set("play." + u, d.getLong("play." + u) + 1);
@@ -110,7 +118,7 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
                 say(p, "You have been released from jail.");
             } else {
                 Location j = (Location) d.get("jails." + d.getString(jp + ".jail"));
-                if (j != null && (!p.getWorld().equals(j.getWorld()) || p.getLocation().distance(j) > 5))
+                if (j != null && j.getWorld() != null && (!p.getWorld().equals(j.getWorld()) || p.getLocation().distance(j) > 5))
                     p.teleport(j);
             }
         }
@@ -672,6 +680,10 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
             }
             case "msg": {
                 if (a.length < 2) return false;
+                if (p != null && isMuted(p.getUniqueId())) {
+                    say(p, "You are muted.");
+                    break;
+                }
                 Player x = t(s, a, 0);
                 if (x == null) break;
                 String m = join(a, 1);
@@ -889,4 +901,4 @@ public class Brineland extends JavaPlugin implements Listener, TabCompleter {
         }
         return Tab.filter(o, a);
     }
-            }
+                    }
