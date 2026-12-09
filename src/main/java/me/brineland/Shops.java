@@ -33,7 +33,7 @@ import java.util.function.Predicate;
  * Built-in shopkeepers (/shopkeeper). Data lives in shops.yml.
  * Trades are item-for-item (no money system). Menu rows: 1 = item sold, 2 = price, 3 = stock.
  */
-public class Shops implements CommandExecutor, Listener {
+public class Shops implements CommandExecutor, TabCompleter, Listener {
 
     static class Trade {
         ItemStack result, price;
@@ -87,6 +87,7 @@ public class Shops implements CommandExecutor, Listener {
         load();
         Bukkit.getPluginManager().registerEvents(this, pl);
         pl.getCommand("shopkeeper").setExecutor(this);
+        pl.getCommand("shopkeeper").setTabCompleter(this);
         Bukkit.getScheduler().runTask(pl, this::spawnAll);
         Bukkit.getScheduler().runTaskTimer(pl, this::expire, 1200, 72000);
     }
@@ -935,4 +936,27 @@ public class Shops implements CommandExecutor, Listener {
             return 1;
         }
     }
-}
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        List<String> o = new ArrayList<>();
+        if (a.length == 1) {
+            o.addAll(Tab.of("npc", "citizens", "list", "remove", "cleanup-citizen-shopkeepers", "reload", "remote",
+                    "remoteedit", "transfer", "teleport", "history", "expiration", "give", "givecurrency", "setcurrency",
+                    "settradeperm", "settradedcommand", "setforhire", "setnotforhire", "convertitems"));
+            for (EntityType t : EntityType.values()) if (t.isSpawnable() && t.isAlive()) o.add(t.name().toLowerCase());
+        } else if (a.length == 2) {
+            switch (a[0].toLowerCase()) {
+                case "list": o.addAll(Tab.of("player", "admin", "all")); break;
+                case "remove": o.addAll(Tab.of("player", "admin", "all")); break;
+                case "history": o.addAll(Tab.of("player", "all", "self")); o.addAll(Tab.players()); break;
+                case "transfer": case "give": case "givecurrency": case "expiration": o.addAll(Tab.players()); break;
+                case "remote": case "remoteedit": case "teleport":
+                    for (Integer id : shops.keySet()) o.add(String.valueOf(id));
+                    break;
+                case "settradeperm": o.add("none"); break;
+                default: break;
+            }
+        }
+        return Tab.filter(o, a);
+    }
+            }
