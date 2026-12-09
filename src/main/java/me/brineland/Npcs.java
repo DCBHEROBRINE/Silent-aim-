@@ -14,6 +14,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -593,6 +595,29 @@ public class Npcs implements CommandExecutor, TabCompleter, Listener {
         if (e.getPlayer() instanceof Player p) say(p, "Item cost saved (" + n.itemCost.size() + " stack(s)).");
     }
 
+    /** Removes duplicate / ghost NPC entities (e.g. a wandering NPC that was far from its home chunk at restart). */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent e) {
+        for (Entity en : e.getEntities()) {
+            Integer id = en.getPersistentDataContainer().get(KEY, PersistentDataType.INTEGER);
+            if (id == null) continue;
+            Npc n = npcs.get(id);
+            if (n == null || !en.getUniqueId().equals(n.entity)) Bukkit.getScheduler().runTask(pl, en::remove);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        UUID u = e.getPlayer().getUniqueId();
+        editing.remove(u); // path editor must not stay on after logout
+        sel.remove(u);
+        clickCd.remove(u);
+    }
+
+    boolean isBool(String s) {
+        return s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false");
+    }
+
     // ------------------------------------------------------------ commands
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
@@ -867,8 +892,12 @@ public class Npcs implements CommandExecutor, TabCompleter, Listener {
             case "pathopt": {
                 for (int i = 1; i < a.length; i++) {
                     switch (a[i].toLowerCase()) {
-                        case "--avoid-water": n.avoidWater = true; break;
-                        case "--open-doors": n.openDoors = true; break;
+                        case "--avoid-water":
+                            n.avoidWater = i + 1 < a.length && isBool(a[i + 1]) ? Boolean.parseBoolean(a[++i]) : true;
+                            break;
+                        case "--open-doors":
+                            n.openDoors = i + 1 < a.length && isBool(a[i + 1]) ? Boolean.parseBoolean(a[++i]) : true;
+                            break;
                         case "--path-range":
                             if (i + 1 < a.length) n.pathRange = dbl(a[++i]);
                             break;
@@ -1077,4 +1106,4 @@ public class Npcs implements CommandExecutor, TabCompleter, Listener {
         }
         return Tab.filter(o, a);
     }
-                }
+        }
