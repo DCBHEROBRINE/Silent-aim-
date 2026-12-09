@@ -145,6 +145,11 @@ public class Settings implements CommandExecutor, TabCompleter, Listener {
 
     // ------------------------------------------------------------ cam
     void cam(Player p, Player t) {
+        Brineland bl = (Brineland) pl;
+        if (bl.pov != null && bl.pov.active(p)) {
+            say(p, "Leave /pov first (/pov off).");
+            return;
+        }
         if (!cams.containsKey(p.getUniqueId())) cams.put(p.getUniqueId(), new Object[]{p.getGameMode(), p.getLocation()});
         p.setGameMode(GameMode.SPECTATOR);
         p.teleport(t.getLocation());
@@ -378,4 +383,4 @@ public class Settings implements CommandExecutor, TabCompleter, Listener {
         }
         return new ArrayList<>();
     }
-}
+        }
