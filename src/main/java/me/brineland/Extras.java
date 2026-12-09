@@ -241,7 +241,6 @@ public class Extras implements CommandExecutor, TabCompleter, Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         stand(e.getPlayer());
-        frozen.remove(e.getPlayer().getUniqueId());
         vanished.remove(e.getPlayer().getUniqueId());
     }
 
@@ -585,4 +584,4 @@ public class Extras implements CommandExecutor, TabCompleter, Listener {
         }
         return Tab.filter(o, a);
     }
-}
+                }
