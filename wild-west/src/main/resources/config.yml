@@ -9,3 +9,9 @@ bandits:
 essentials:
   max-homes: 3
   tpa-expiry-seconds: 60
+
+bounties:
+  enabled: false # Enable only after testing Vault and your economy provider.
+  min-cents: 100
+  max-cents: 10000000
+  pair-cooldown-hours: 24

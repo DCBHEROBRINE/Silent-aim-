@@ -36,6 +36,7 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
     private WestWorlds westWorlds;
     private Bandits bandits;
     private Essentials essentials;
+    private Bounties bounties;
     private final Map<UUID, Long> lastShot = new HashMap<>();
     private static final class GunMenu implements InventoryHolder {
         private Inventory inventory;
@@ -57,11 +58,17 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         }
         Objects.requireNonNull(getCommand("westworld")).setExecutor(westWorlds);
         Objects.requireNonNull(getCommand("westworld")).setTabCompleter(westWorlds);
+        var bountyCommand=Objects.requireNonNull(getCommand("bounty"));
+        if(getConfig().getBoolean("bounties.enabled",false) && Bukkit.getPluginManager().isPluginEnabled("Vault")) {
+            try {bounties=new Bounties(this); bountyCommand.setExecutor(bounties); bountyCommand.setTabCompleter(bounties);}
+            catch(Exception e) {getLogger().log(java.util.logging.Level.SEVERE,"Bounties unavailable",e);}
+        }
+        if(bounties==null) bountyCommand.setExecutor((sender,command,label,args)->{sender.sendMessage("§cBounties are disabled or Vault is unavailable.");return true;});
         for (Gun g : Gun.values()) registerRecipes(g);
         Bukkit.getOnlinePlayers().forEach(this::discoverRecipes);
         getLogger().info("Experimental guns enabled. Test on a non-production server first.");
     }
-    @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); lastShot.clear(); }
+    @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); if(bounties!=null) bounties.shutdown(); lastShot.clear(); }
     private void registerRecipes(Gun g) {
         ShapedRecipe gun = new ShapedRecipe(new NamespacedKey(this,"gun_"+g.model()), makeGun(g, 0));
         gun.shape(" I ","DSI"," I "); gun.setIngredient('I',Material.IRON_INGOT); gun.setIngredient('D',g.dye); gun.setIngredient('S',Material.STICK);

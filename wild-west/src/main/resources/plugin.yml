@@ -2,6 +2,7 @@ name: BrinelandWildWest
 version: '0.1.0-dev'
 main: com.brineland.wildwest.WildWestPlugin
 api-version: '26.3'
+softdepend: [Vault]
 description: Experimental gun module for Brineland Wild West
 commands:
   spawn:
@@ -46,6 +47,9 @@ commands:
   tpdeny:
     description: Brineland tpdeny command
     permission: brineland.essentials.tpdeny
+  bounty:
+    description: View or add bounties
+    usage: /bounty [list|set|audit|resolve]
   guns:
     description: Open the gun catalog
     usage: /guns
@@ -59,6 +63,10 @@ commands:
     usage: /westgive <player> <gun|ammo> <type> [amount]
     permission: brineland.guns.give
 permissions:
+  brineland.bounty.use:
+    default: true
+  brineland.bounty.admin:
+    default: op
   brineland.essentials.spawn:
     default: true
   brineland.essentials.setspawn:
