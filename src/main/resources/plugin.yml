@@ -130,9 +130,45 @@ commands:
   skin:
     usage: /skin <name> | set | url | clear | update | undo | random | search | history | favourite | edit | help
     permission: brineland.skin
-  cape:
-    usage: /cape [color|parrot|particles|off|gui]
-    permission: brineland.cape
+  accessories:
+    usage: /accessories [gui|parrot|particles|off]
+    aliases:
+    - acc
+    permission: brineland.accessories
+  login:
+    usage: /login <password>
+    aliases:
+    - l
+    permission: brineland.login
+  register:
+    usage: /register <password> <password again>
+    aliases:
+    - reg
+    permission: brineland.login
+  changepassword:
+    usage: /changepassword <old password> <new password>
+    aliases:
+    - changepass
+    permission: brineland.login
+  logout:
+    usage: /logout
+    permission: brineland.login
+  auth:
+    usage: /auth <unregister|setpass|forcelogin|info|reload> <player> [password]
+    permission: brineland.auth.admin
+  guns:
+    usage: /guns [give <gun> [player] | ammo <type> [amount] [player] | turret [player] | list]
+    aliases:
+    - gun
+    permission: brineland.guns
+  ammo:
+    usage: /ammo [type] [amount]
+    permission: brineland.guns
+  wildwest:
+    usage: /wildwest [tp|town|towns|build]
+    aliases:
+    - ww
+    permission: brineland.wildwest
   npc:
     usage: /npc <create|remove|select|list|rename|tphere|tp|move|type|lookclose|glow|hand|wander|follow|path|pathto|pathopt|pausepathfinding|passive|aggressive|pickupitems|command|text|trait>
     permission: brineland.npc
@@ -153,18 +189,12 @@ commands:
   cam:
     usage: /cam <player|exit>
     permission: brineland.cam
-  ei:
-    usage: /ei <editor|create|give|giveall|take|clear|reload|delete>
-    permission: brineland.ei
   rtp:
     usage: /rtp
     permission: brineland.rtp
   sit:
     usage: /sit
     permission: brineland.sit
-  lay:
-    usage: /lay
-    permission: brineland.lay
   hat:
     usage: /hat
     permission: brineland.hat
@@ -295,7 +325,16 @@ permissions:
     default: op
   brineland.skin:
     default: op
-  brineland.cape:
+  brineland.accessories:
+    default: op
+  brineland.login:
+    default: true
+  brineland.auth.admin:
+    default: op
+  brineland.guns:
+    default: op
+    description: Take guns, ammo and turrets with /guns and /ammo (set to true to let everyone)
+  brineland.wildwest:
     default: op
   brineland.npc:
     default: op
@@ -309,13 +348,9 @@ permissions:
     default: op
   brineland.cam:
     default: op
-  brineland.ei:
-    default: op
   brineland.rtp:
     default: op
   brineland.sit:
-    default: op
-  brineland.lay:
     default: op
   brineland.hat:
     default: op
@@ -395,17 +430,18 @@ permissions:
       brineland.bigtree: true
       brineland.status: true
       brineland.skin: true
-      brineland.cape: true
+      brineland.accessories: true
+      brineland.auth.admin: true
+      brineland.guns: true
+      brineland.wildwest: true
       brineland.npc: true
       brineland.template: true
       brineland.citizens: true
       brineland.shopkeeper: true
       brineland.settings: true
       brineland.cam: true
-      brineland.ei: true
       brineland.rtp: true
       brineland.sit: true
-      brineland.lay: true
       brineland.hat: true
       brineland.launch: true
       brineland.lightning: true
