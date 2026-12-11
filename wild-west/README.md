@@ -52,6 +52,11 @@ DBI
 ### Essentials
 `/spawn`, `/setspawn`, `/home`, `/sethome`, `/delhome`, `/homes`, `/warp`, `/setwarp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpaccept` and `/tpdeny`. Home names default to `home`; limit defaults to three, configurable in `config.yml`. Spawn, homes and warps are saved in `essentials-data.yml`. Teleport requests expire; `/back` is saved when a player quits or the plugin disables. `setspawn`, `setwarp` and `delwarp` default to operators; other commands default to everyone. Each has a corresponding `brineland.essentials.<command>` permission. Commands currently require an in-game player.
 
+### Experimental minigun turret (disabled by default)
+To test, set `turrets.enabled: true` in `config.yml` and restart. Operators can use `/turret give <player>` to give the marked turret item. With `brineland.turret.place` (operator by default), right-click a block to place it. The owner can right-click it to load tagged minigun ammunition from their inventory, or sneak + right-click to remove it (loaded ammunition is discarded). It consumes ammunition while targeting hostile monsters; players are not targeted. Turret data is stored on its armor stand, and its normal entity health can be depleted. The loaded-turret cap, range, firing interval, damage and capacity are configurable.
+
+This is a prototype: placement does **not** integrate with region/land-claim plugins, and spawn, firing, owner protection and persistence have not been tested on a real server. Keep it disabled on a public server. The included pack's turret artwork is an experimental item texture, not a full 3D model.
+
 ### Experimental Vault bounties (disabled by default)
 Requires both Vault **and** a separately installed compatible economy provider. To try only on a test server, set `bounties.enabled: true` in `config.yml` and restart. Do not enable on a live server without testing and backing up both the economy and `plugins/BrinelandWildWest/bounties.db` (including its SQLite `-wal` and `-shm` files, if present). Never copy a live SQLite database without its WAL; stop the server before backup.
 
@@ -61,7 +66,7 @@ Requires both Vault **and** a separately installed compatible economy provider. 
 - Limits and cooldown are in `config.yml`. The GUI currently only lists active totals. Search, history and contribution views are not implemented. The system has mock tests but has **not** been tested with a real Vault economy or on Arclight.
 
 ## Build and tests
-Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. Fourteen automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions and simulated payouts. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
+Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. Sixteen automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
 
 ## Not implemented
-Large towns and structures, turret, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
+Large towns and structures, advanced turret features, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.

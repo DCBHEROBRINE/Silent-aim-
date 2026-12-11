@@ -15,3 +15,11 @@ bounties:
   min-cents: 100
   max-cents: 10000000
   pair-cooldown-hours: 24
+
+turrets:
+  enabled: false # Experimental; test region-protection behavior before enabling.
+  max-loaded: 20
+  capacity: 200
+  range: 16
+  damage: 4
+  interval-ticks: 10

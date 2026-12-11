@@ -47,6 +47,10 @@ commands:
   tpdeny:
     description: Brineland tpdeny command
     permission: brineland.essentials.tpdeny
+  turret:
+    description: Give a turret item
+    usage: /turret give <player>
+    permission: brineland.turret.admin
   bounty:
     description: View or add bounties
     usage: /bounty [list|set|audit|resolve]
@@ -63,6 +67,10 @@ commands:
     usage: /westgive <player> <gun|ammo> <type> [amount]
     permission: brineland.guns.give
 permissions:
+  brineland.turret.admin:
+    default: op
+  brineland.turret.place:
+    default: op
   brineland.bounty.use:
     default: true
   brineland.bounty.admin:

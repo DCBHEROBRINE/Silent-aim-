@@ -32,11 +32,13 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         }
         String model() { return name().toLowerCase(Locale.ROOT); }
     }
-    private NamespacedKey gunKey, ammoKey, loadedKey;
+    private NamespacedKey gunKey, loadedKey;
+    NamespacedKey ammoKey;
     private WestWorlds westWorlds;
     private Bandits bandits;
     private Essentials essentials;
     private Bounties bounties;
+    private Turrets turrets;
     private final Map<UUID, Long> lastShot = new HashMap<>();
     private static final class GunMenu implements InventoryHolder {
         private Inventory inventory;
@@ -51,6 +53,9 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         saveDefaultConfig();
         westWorlds = new WestWorlds(this);
         bandits = new Bandits(this,westWorlds);
+        turrets = new Turrets(this);
+        Objects.requireNonNull(getCommand("turret")).setExecutor(turrets);
+        Objects.requireNonNull(getCommand("turret")).setTabCompleter(turrets);
         essentials = new Essentials(this);
         for (String name : List.of("spawn","setspawn","home","sethome","delhome","homes","warp","setwarp","delwarp","warps","back","tpa","tpaccept","tpdeny")) {
             Objects.requireNonNull(getCommand(name)).setExecutor(essentials);
@@ -68,7 +73,7 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         Bukkit.getOnlinePlayers().forEach(this::discoverRecipes);
         getLogger().info("Experimental guns enabled. Test on a non-production server first.");
     }
-    @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); if(bounties!=null) bounties.shutdown(); lastShot.clear(); }
+    @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); if(bounties!=null) bounties.shutdown(); if(turrets!=null) turrets.shutdown(); lastShot.clear(); }
     private void registerRecipes(Gun g) {
         ShapedRecipe gun = new ShapedRecipe(new NamespacedKey(this,"gun_"+g.model()), makeGun(g, 0));
         gun.shape(" I ","DSI"," I "); gun.setIngredient('I',Material.IRON_INGOT); gun.setIngredient('D',g.dye); gun.setIngredient('S',Material.STICK);
@@ -93,7 +98,7 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         var component=m.getCustomModelDataComponent(); component.setStrings(List.of("brineland:bullet")); m.setCustomModelDataComponent(component);
         item.setItemMeta(m); return item;
     }
-    private Gun read(ItemStack item, NamespacedKey key, Material expected) {
+    Gun read(ItemStack item, NamespacedKey key, Material expected) {
         if (item==null || item.getType()!=expected || !item.hasItemMeta()) return null;
         String id=item.getItemMeta().getPersistentDataContainer().get(key,PersistentDataType.STRING);
         if (id==null) return null; try { return Gun.valueOf(id); } catch (IllegalArgumentException e) { return null; }
