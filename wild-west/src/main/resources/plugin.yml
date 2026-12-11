@@ -1,0 +1,21 @@
+name: BrinelandWildWest
+version: '0.1.0-dev'
+main: com.brineland.wildwest.WildWestPlugin
+api-version: '26.3'
+description: Experimental gun module for Brineland Wild West
+commands:
+  guns:
+    description: Open the gun catalog
+    usage: /guns
+    permission: brineland.guns.view
+  westgive:
+    description: Give a gun or ammunition
+    usage: /westgive <player> <gun|ammo> <type> [amount]
+    permission: brineland.guns.give
+permissions:
+  brineland.guns.view:
+    default: true
+  brineland.guns.give:
+    default: op
+  brineland.guns.fire:
+    default: true
