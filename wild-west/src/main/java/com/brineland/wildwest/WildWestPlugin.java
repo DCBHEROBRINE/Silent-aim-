@@ -16,7 +16,7 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-public final class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor {
+public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor {
     // Each weapon uses its own marked ammunition. Ordinary sticks/buttons are never guns or ammo.
     enum Gun {
         AK47("AK-47", 30, 7, 55, 4, Material.RED_DYE),
@@ -33,6 +33,9 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
         String model() { return name().toLowerCase(Locale.ROOT); }
     }
     private NamespacedKey gunKey, ammoKey, loadedKey;
+    private WestWorlds westWorlds;
+    private Bandits bandits;
+    private Essentials essentials;
     private final Map<UUID, Long> lastShot = new HashMap<>();
     private static final class GunMenu implements InventoryHolder {
         private Inventory inventory;
@@ -44,11 +47,21 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
         Objects.requireNonNull(getCommand("westgive")).setExecutor(this);
         Objects.requireNonNull(getCommand("westgive")).setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this,this);
+        saveDefaultConfig();
+        westWorlds = new WestWorlds(this);
+        bandits = new Bandits(this,westWorlds);
+        essentials = new Essentials(this);
+        for (String name : List.of("spawn","setspawn","home","sethome","delhome","homes","warp","setwarp","delwarp","warps","back","tpa","tpaccept","tpdeny")) {
+            Objects.requireNonNull(getCommand(name)).setExecutor(essentials);
+            Objects.requireNonNull(getCommand(name)).setTabCompleter(essentials);
+        }
+        Objects.requireNonNull(getCommand("westworld")).setExecutor(westWorlds);
+        Objects.requireNonNull(getCommand("westworld")).setTabCompleter(westWorlds);
         for (Gun g : Gun.values()) registerRecipes(g);
         Bukkit.getOnlinePlayers().forEach(this::discoverRecipes);
         getLogger().info("Experimental guns enabled. Test on a non-production server first.");
     }
-    @Override public void onDisable() { lastShot.clear(); }
+    @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); lastShot.clear(); }
     private void registerRecipes(Gun g) {
         ShapedRecipe gun = new ShapedRecipe(new NamespacedKey(this,"gun_"+g.model()), makeGun(g, 0));
         gun.shape(" I ","DSI"," I "); gun.setIngredient('I',Material.IRON_INGOT); gun.setIngredient('D',g.dye); gun.setIngredient('S',Material.STICK);
@@ -58,7 +71,7 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
         bullet.setIngredient('B',Material.STONE_BUTTON); bullet.setIngredient('I',Material.IRON_NUGGET);
         getServer().addRecipe(bullet);
     }
-    private ItemStack makeGun(Gun g, int loaded) {
+    ItemStack makeGun(Gun g, int loaded) {
         ItemStack item = new ItemStack(Material.STICK); ItemMeta m = item.getItemMeta();
         m.setDisplayName("§6"+g.label); m.setMaxStackSize(1); m.getPersistentDataContainer().set(gunKey,PersistentDataType.STRING,g.name());
         m.getPersistentDataContainer().set(loadedKey,PersistentDataType.INTEGER,loaded);
@@ -85,7 +98,8 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
         ItemMeta m=item.getItemMeta(); m.getPersistentDataContainer().set(loadedKey,PersistentDataType.INTEGER,amount);
         m.setLore(List.of("§7Ammo: §e"+amount+"/"+gun.magazine,"§7Right-click: fire","§7Sneak + right-click: reload","§7Requires " + gun.label + " ammunition")); item.setItemMeta(m);
     }
-    @EventHandler(ignoreCancelled=true) public void onUse(PlayerInteractEvent event) {
+    @EventHandler public void onUse(PlayerInteractEvent event) {
+        if (event.useItemInHand() == Event.Result.DENY) return;
         if (event.getHand()!=EquipmentSlot.HAND || (event.getAction()!=Action.RIGHT_CLICK_AIR && event.getAction()!=Action.RIGHT_CLICK_BLOCK)) return;
         Player player=event.getPlayer(); ItemStack item=player.getInventory().getItemInMainHand(); Gun g=read(item,gunKey,Material.STICK); if(g==null) return;
         event.setCancelled(true);
@@ -93,7 +107,7 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
         if(player.isSneaking()) { reload(player,item,g); return; }
         if(loaded(item)<1) { player.sendMessage("§eEmpty! Sneak + right-click to reload."); return; }
         long now=System.currentTimeMillis(); if(now-lastShot.getOrDefault(player.getUniqueId(),0L)<g.cooldown*50L) return;
-        lastShot.put(player.getUniqueId(),now); setLoaded(item,g,loaded(item)-1);
+        lastShot.put(player.getUniqueId(),now); setLoaded(item,g,loaded(item)-1); player.getInventory().setItemInMainHand(item);
         Vector direction=player.getEyeLocation().getDirection();
         RayTraceResult hit=player.getWorld().rayTrace(player.getEyeLocation(),direction,g.range,FluidCollisionMode.NEVER,true,0.15,
                 entity -> entity instanceof LivingEntity && !entity.equals(player));
@@ -109,7 +123,7 @@ public final class WildWestPlugin extends JavaPlugin implements Listener, TabExe
             if(n==ammo.getAmount()) inv.setItem(slot,null); else ammo.setAmount(ammo.getAmount()-n);
         }
         if(taken==0) {p.sendMessage("§cNo compatible ammunition."); return;}
-        setLoaded(gun,type,current+taken); p.sendMessage("§aReloaded: "+(current+taken)+"/"+type.magazine);
+        setLoaded(gun,type,current+taken); p.getInventory().setItemInMainHand(gun); p.sendMessage("§aReloaded: "+(current+taken)+"/"+type.magazine);
         p.playSound(p.getLocation(),Sound.BLOCK_IRON_TRAPDOOR_CLOSE,0.8f,1.3f);
     }
     private void openMenu(Player p) {

@@ -1,35 +1,40 @@
-# Brineland Wild West — gun module (development)
+# Brineland Wild West — development build
 
-This is an **incomplete, experimental first stage**, not the finished server plugin. It has compiled against the Paper 26.3 API, but has not been run or tested on Arclight. Test only on a backup/test server; do not replace an existing production plugin with this.
+**Incomplete development build. Not production-ready.** The code compiles against Paper 26.3; a few MockBukkit and pure unit tests pass, but world generation, bandits and combat have not been tested on Arclight. Back up your server and use a separate test server/world. Do not replace an existing production plugin.
 
-## Implemented in this stage
-- Seven separately identified, unstackable stick guns: AK47, MP5, SHOTGUN, SNIPER, REVOLVER, ASSAULT_RIFLE and MINIGUN.
-- Matching named, tagged stone-button ammunition. Ordinary sticks and buttons are unaffected and ordinary buttons cannot reload guns.
-- Right-click fires one shot; sneak + right-click immediately reloads from matching ammunition in the player's main inventory. There is no timed reload yet.
-- `/guns` opens a chest catalog for players. Players with `brineland.guns.give` (operators by default) can click entries to get items; other players can craft them.
-- `/westgive <online-player> <gun|ammo> <type> [amount]` gives items, including from console. Type is one of the seven names above. Amount 1–64. Permission `brineland.guns.give` is required.
-- `brineland.guns.view` and `brineland.guns.fire` default to everyone. Definitions currently use hard-coded stats; configuration is not yet implemented.
-- Model IDs match the existing experimental Brineland gun-art resource pack, but pack delivery and visual compatibility have not been tested.
+## GitHub Actions download
+1. On GitHub open the **Actions** tab and select **Build Wild West development plugin**.
+2. Choose the latest successful run on branch `wild-west-rework`.
+3. Download the `Brineland-Wild-West-DEVELOPMENT` artifact. It contains `BrinelandWildWest.jar`, the experimental gun-art resource-pack ZIP and this README.
+4. Only on a test server: stop the server, put the JAR in `plugins/`, then start the server. Do not use it alongside the old Brineland plugin: commands and other behavior may conflict. No player mod is required.
 
-Firing is currently single-shot per right-click for every gun; automatic fire, shotgun spread, proper weapon animations, weapon-condition mechanics and any damage-protection integration require additional work. Reloads are instant, and cannot draw ammunition from the offhand. Server protection, PvP and interaction compatibility need live testing.
+The resource pack contains gun and bullet reference art. It is not yet automatically hosted or distributed, nor verified in Minecraft 26.3. The other requested resource-pack content is not included.
 
-## Crafting
-In a crafting table, each gun uses this layout (`I` = iron ingot, `S` = a stick, `D` = the dye for that gun):
+## Current features and commands
 
+### Guns and ammunition
+Seven marked stick guns: AK47, MP5, SHOTGUN, SNIPER, REVOLVER, ASSAULT_RIFLE and MINIGUN. Their separate marked stone-button ammunition is consumed from inventory on reload. Ordinary sticks and buttons are unaffected and cannot be used as guns or ammo.
+
+- Right-click to fire once. Sneak + right-click to instantly reload with matching ammo.
+- `/guns`: opens a normal chest-style catalog. Players can view; operators (or `brineland.guns.give`) can click to take guns and ammunition. Other players use crafting.
+- `/westgive <online-player> <gun|ammo> <type> [amount]`: give an item from an operator account or console.
+- `brineland.guns.view`, `brineland.guns.fire` default to all; `brineland.guns.give` defaults to operators.
+
+Firing is single-shot per click for all weapons. Automatic fire, shotgun spread, timed reloading, weapon-condition settings and damage-protection compatibility are not yet implemented. Stats currently require code changes. Recipes have only been checked in a simulated server, not a live game.
+
+#### Crafting recipes
+Gun: `I` iron ingot; `S` stick; `D` weapon dye.
 ```
  I 
 DSI
  I 
 ```
-
-Each ammunition recipe makes 8 compatible rounds (`G` = gunpowder, `B` = stone button, `I` = iron nugget):
-
+Ammo makes 8 rounds: `G` gunpowder; `B` stone button; `I` iron nugget; `D` matching dye.
 ```
  G 
 DBI
 ```
-
-| Weapon and ammo | Dye |
+| Gun/ammo | Dye |
 |---|---|
 | AK47 | Red |
 | MP5 | Blue |
@@ -39,10 +44,16 @@ DBI
 | ASSAULT_RIFLE | Orange |
 | MINIGUN | Black |
 
-Recipes are registered and discovered for players on join. They have not yet been tested in a running server.
+### Four-biome world and bandits
+- `/westworld create <new-name> [seed]`: create a **new**, normal-terrain world with only Desert, Savanna, Badlands and Wooded Badlands selected by this plugin. Existing world folders are refused. This command does not pre-generate the whole map. World list is saved in `plugins/BrinelandWildWest/worlds.yml` and reloaded on startup.
+- `/westworld tp <name>`: visit a registered Wild West world. Both commands require `brineland.world.manage`, default operator.
+- Naturally spawned zombies in registered worlds are converted to named bandits/outlaws up to a configurable loaded cap. The code attempts to mount each on a horse and makes it shoot players with unlimited simulated ammo. Configuration lives under `bandits` in `plugins/BrinelandWildWest/config.yml`. Bandit behavior is not yet live-tested, and this does not currently replace zombies outside registered worlds or when the cap is reached.
 
-## Build
-Requires Java 25 and Maven. From this directory run `mvn clean test package`. The result is `target/BrinelandWildWest.jar`. Two basic unit tests check gun definitions; they are not server or gameplay tests. Do not install alongside an older Brineland plugin without first checking for command and recipe conflicts.
+### Essentials
+`/spawn`, `/setspawn`, `/home`, `/sethome`, `/delhome`, `/homes`, `/warp`, `/setwarp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpaccept` and `/tpdeny`. Home names default to `home`; limit defaults to three, configurable in `config.yml`. Spawn, homes and warps are saved in `essentials-data.yml`. Teleport requests expire; `/back` is saved when a player quits or the plugin disables. `setspawn`, `setwarp` and `delwarp` default to operators; other commands default to everyone. Each has a corresponding `brineland.essentials.<command>` permission. Commands currently require an in-game player.
+
+## Build and tests
+Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. Nine automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
 
 ## Not implemented
-World generation, towns, enemies, turrets, bounties, Vault integration, the resource-pack host/distribution, admin and essentials systems, NPCs, authentication, anti-cheat, config files and databases are **not included in this stage**. No claim of readiness for production or Arclight compatibility is made.
+Large towns and structures, turret, bounties, Vault integration, economy handling, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
