@@ -19,6 +19,11 @@ jobs:
       - name: Compile and run tests
         working-directory: wild-west
         run: mvn -B -ntp clean verify
+      - name: Verify plugin descriptor and main class
+        working-directory: wild-west
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/verify_artifact.py target/BrinelandWildWest.jar
       - name: Decode experimental resource pack
         run: base64 --decode wild-west/resource-pack/frontier-arsenal.zip.base64 > wild-west/target/Brineland-Frontier-Arsenal.zip
       - name: Upload development files

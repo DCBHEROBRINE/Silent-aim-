@@ -28,12 +28,12 @@
         <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId><version>3.50.3.0</version></dependency>
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId><artifactId>mockbukkit-v26.3</artifactId>
-            <version>4.133.0</version><scope>test</scope>
+            <version>4.129.0</version><scope>test</scope>
         </dependency>
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>26.3.build.273-stable</version>
+            <version>26.3.build.245-stable</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

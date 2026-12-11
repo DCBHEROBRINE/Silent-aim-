@@ -1,6 +1,6 @@
 # Brineland Wild West — development build
 
-**Incomplete development build. Not production-ready.** The code compiles against Paper 26.3; a few MockBukkit and pure unit tests pass, but world generation, bandits and combat have not been tested on Arclight. Back up your server and use a separate test server/world. Do not replace an existing production plugin.
+**Incomplete development build. Not production-ready.** The code compiles against Paper API 26.3 build 245, matching the reported Arclight API; a few MockBukkit and pure unit tests pass, but world generation, bandits and combat have not been tested on Arclight. Back up your server and use a separate test server/world. Do not replace an existing production plugin.
 
 ## GitHub Actions download
 1. On GitHub open the **Actions** tab and select **Build Wild West development plugin**.
@@ -66,7 +66,7 @@ Requires both Vault **and** a separately installed compatible economy provider. 
 - Limits and cooldown are in `config.yml`. The GUI currently only lists active totals. Search, history and contribution views are not implemented. The system has mock tests but has **not** been tested with a real Vault economy or on Arclight.
 
 ## Build and tests
-Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. Sixteen automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
+Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. GitHub Actions checks that this JAR contains the main class referenced in `plugin.yml`. The legacy root project is separate and must not be used for this build. Sixteen automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
 
 ## Not implemented
 Large towns and structures, advanced turret features, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
