@@ -1,6 +1,7 @@
 bandits:
   enabled: true
   spawn-chance: 1.0
+  convert-existing: true # Also convert already-loaded normal zombies, up to max-loaded.
   max-loaded: 50
   range: 24
   damage: 5

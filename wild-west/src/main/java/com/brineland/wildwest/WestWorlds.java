@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.logging.Level;
 
-/** Creates only explicitly requested new worlds. No changes to existing worlds. */
+/** Tracks optional worlds; the normal overworld is also used for gameplay. */
 final class WestWorlds implements TabExecutor {
     private final WildWestPlugin plugin;
     private final File file;
@@ -19,7 +19,11 @@ final class WestWorlds implements TabExecutor {
         if(file.isFile()) worlds.addAll(YamlConfiguration.loadConfiguration(file).getStringList("worlds"));
         Bukkit.getScheduler().runTask(plugin,this::loadWorlds);
     }
-    boolean isWestWorld(World world) { return worlds.contains(world.getName()); }
+    boolean isWestWorld(World world) {
+        // Bukkit lists the primary level first. Never include its Nether or End.
+        List<World> loaded=Bukkit.getWorlds();
+        return worlds.contains(world.getName()) || (!loaded.isEmpty() && loaded.get(0).getUID().equals(world.getUID()) && world.getEnvironment()==World.Environment.NORMAL);
+    }
     private World create(String name, Long seed) {
         WorldCreator creator=new WorldCreator(name).environment(World.Environment.NORMAL).biomeProvider(new WestBiomeProvider());
         if(seed!=null) creator.seed(seed);

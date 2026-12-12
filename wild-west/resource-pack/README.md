@@ -1,9 +1,7 @@
-# Experimental gun-art pack
+# Brineland Wild West resource pack
 
-`frontier-arsenal.zip.base64` is the existing reference pack encoded as text for repository storage. To reconstruct the pack use:
+The GitHub Actions artifact contains `Brineland-Frontier-Arsenal.zip`. It contains 3D models and hand transforms for seven marked stick guns, bullet visuals, and a replacement normal-zombie texture. The zombie replacement affects **all normal zombies** for pack users; vanilla packs cannot filter textures based on a plugin entity tag. Ordinary sticks and stone buttons retain their normal appearance.
 
-```
-base64 --decode frontier-arsenal.zip.base64 > Brineland-Frontier-Arsenal.zip
-```
+Pack visuals and hand positioning still require a real Minecraft 26.3 client test. This pack is not automatically hosted or distributed; replace your hosted ZIP and update the SHA-1 in `server.properties` when changing the pack. It does not provide custom towns or full turret visuals.
 
-The GitHub Actions build does this and bundles the ZIP alongside the development JAR. This pack contains reference gun and bullet textures and item definitions; it has not been verified on an Arclight 26.3 client and does not provide the requested towns, entities, GUI, or turret art. It must be hosted and configured separately; the plugin does not distribute it automatically yet.
+The stored ZIP is base64-encoded as `frontier-arsenal.zip.base64`; the build decodes it. To rebuild the 3D models and zombie skin, install Python Pillow, then run `python3 tools/build_visuals.py` from this folder.

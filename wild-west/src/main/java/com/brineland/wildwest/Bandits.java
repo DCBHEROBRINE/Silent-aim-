@@ -13,7 +13,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import java.util.*;
 
-/** Converts a configurable portion of naturally spawned zombies in Wild West worlds. */
+/** Converts regular zombies into mounted bandits in the main and registered worlds. */
 final class Bandits implements Listener {
     private final WildWestPlugin plugin;
     private final WestWorlds worlds;
@@ -26,12 +26,18 @@ final class Bandits implements Listener {
         this.plugin=plugin; this.worlds=worlds; this.key=new NamespacedKey(plugin,"bandit");
         Bukkit.getPluginManager().registerEvents(this,plugin);
         task=Bukkit.getScheduler().runTaskTimer(plugin,this::tick,40,20);
-        Bukkit.getScheduler().runTaskLater(plugin,()->Bukkit.getWorlds().forEach(w->{if(worlds.isWestWorld(w)) for(LivingEntity e:w.getLivingEntities()) track(e);}),20);
+        Bukkit.getScheduler().runTaskLater(plugin,()->Bukkit.getWorlds().forEach(w->{if(worlds.isWestWorld(w)) for(LivingEntity e:w.getLivingEntities()) inspect(e);}),20);
     }
     private boolean tagged(Entity entity) { return entity.getPersistentDataContainer().has(key,PersistentDataType.BYTE); }
     private void track(Entity entity) {if(entity instanceof Zombie && tagged(entity)) active.add(entity.getUniqueId());}
+    private void inspect(Entity e) {
+        if (tagged(e)) { track(e); return; }
+        if (plugin.getConfig().getBoolean("bandits.enabled",true)
+                && plugin.getConfig().getBoolean("bandits.convert-existing",true)
+                && e instanceof Zombie z && e.getType()==EntityType.ZOMBIE) convert(z);
+    }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void onSpawn(CreatureSpawnEvent event) {
-        if(!(event.getEntity() instanceof Zombie zombie) || event.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.NATURAL || !worlds.isWestWorld(zombie.getWorld())) return;
+        if(!(event.getEntity() instanceof Zombie zombie) || event.getEntityType()!=EntityType.ZOMBIE || event.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.NATURAL || !worlds.isWestWorld(zombie.getWorld())) return;
         if(!plugin.getConfig().getBoolean("bandits.enabled",true)) return;
         double chance=Math.max(0,Math.min(1,plugin.getConfig().getDouble("bandits.spawn-chance",0.6)));
         if(random.nextDouble()>=chance) return;
@@ -39,9 +45,9 @@ final class Bandits implements Listener {
     }
     private void convert(Zombie zombie) {
         int max=Math.max(0,plugin.getConfig().getInt("bandits.max-loaded",50));
-        if(!zombie.isValid() || zombie.isDead() || !worlds.isWestWorld(zombie.getWorld()) || active.size()>=max) return;
+        if(!zombie.isValid() || zombie.isDead() || tagged(zombie) || !worlds.isWestWorld(zombie.getWorld()) || active.size()>=max) return;
         zombie.getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);
-        zombie.setCustomName(random.nextBoolean()?"§6Bandit":"§cOutlaw"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
+        zombie.setAdult(); zombie.setShouldBurnInDay(false); zombie.setCustomName(random.nextBoolean()?"§6Bandit":"§cOutlaw"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
         EntityEquipment eq=zombie.getEquipment();
         if(eq!=null) {
             eq.setHelmet(new ItemStack(Material.LEATHER_HELMET)); eq.setHelmetDropChance(0);
@@ -53,7 +59,7 @@ final class Bandits implements Listener {
             horse.setRemoveWhenFarAway(true); horse.addPassenger(zombie);
         } catch(RuntimeException ex) {plugin.getLogger().warning("Could not spawn bandit horse: "+ex.getMessage());}
     }
-    @EventHandler public void onChunkLoad(ChunkLoadEvent e) {if(worlds.isWestWorld(e.getWorld())) for(Entity entity:e.getChunk().getEntities()) track(entity);}
+    @EventHandler public void onChunkLoad(ChunkLoadEvent e) {if(worlds.isWestWorld(e.getWorld())) for(Entity entity:e.getChunk().getEntities()) inspect(entity);}
     @EventHandler public void onChunkUnload(ChunkUnloadEvent e) {for(Entity entity:e.getChunk().getEntities()) {active.remove(entity.getUniqueId()); nextShot.remove(entity.getUniqueId());}}
     @EventHandler public void onDeath(EntityDeathEvent e) {active.remove(e.getEntity().getUniqueId()); nextShot.remove(e.getEntity().getUniqueId());}
     private void tick() {
@@ -71,6 +77,11 @@ final class Bandits implements Listener {
                 double d=p.getLocation().distanceSquared(z.getLocation()); if(d<dist && z.hasLineOfSight(p)) {dist=d;closest=p;}
             }
             if(closest==null) continue;
+            z.lookAt(closest);
+            if(z.getVehicle() instanceof Horse horse && dist>64) {
+                // Paper pathfinding gives the horse a chance to chase; terrain may block its path.
+                horse.getPathfinder().moveTo(closest,1.1);
+            }
             Vector direction=closest.getEyeLocation().toVector().subtract(z.getEyeLocation().toVector());
             if(direction.lengthSquared()<0.01) continue;
             Entity vehicle=z.getVehicle();

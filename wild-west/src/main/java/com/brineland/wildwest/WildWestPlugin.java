@@ -8,6 +8,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.*;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.generator.BiomeProvider;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -44,6 +46,9 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         private Inventory inventory;
         public Inventory getInventory() { return inventory; }
     }
+    // Called by the server before world creation, after bukkit.yml selects this plugin.
+    @Override public ChunkGenerator getDefaultWorldGenerator(String worldName, String id) { return new WestTerrainGenerator(); }
+    @Override public BiomeProvider getDefaultBiomeProvider(String worldName, String id) { return new WestBiomeProvider(); }
     @Override public void onEnable() {
         gunKey = new NamespacedKey(this,"gun"); ammoKey = new NamespacedKey(this,"ammo"); loadedKey = new NamespacedKey(this,"loaded");
         Objects.requireNonNull(getCommand("guns")).setExecutor(this);

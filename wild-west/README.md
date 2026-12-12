@@ -4,11 +4,11 @@
 
 ## GitHub Actions download
 1. On GitHub open the **Actions** tab and select **Build Wild West development plugin**.
-2. Choose the latest successful run on branch `wild-west-rework`.
+2. Choose the latest successful run on branch `main`.
 3. Download the `Brineland-Wild-West-DEVELOPMENT` artifact. It contains `BrinelandWildWest.jar`, the experimental gun-art resource-pack ZIP and this README.
 4. Only on a test server: stop the server, put the JAR in `plugins/`, then start the server. Do not use it alongside the old Brineland plugin: commands and other behavior may conflict. No player mod is required.
 
-The resource pack contains gun and bullet reference art. It is not yet automatically hosted or distributed, nor verified in Minecraft 26.3. The other requested resource-pack content is not included.
+The resource pack contains new 3D gun models, bullet art, and a custom texture for normal zombies. Vanilla resource packs cannot identify a plugin-tagged zombie, so **all normal zombies** look like bandits for players using this pack, including outside the Wild West world. The pack is not automatically hosted or distributed; update your hosted pack and its SHA-1 after installing a new build. Client hand positions and visuals still need testing in Minecraft 26.3.
 
 ## Current features and commands
 
@@ -44,10 +44,24 @@ DBI
 | ASSAULT_RIFLE | Orange |
 | MINIGUN | Black |
 
-### Four-biome world and bandits
-- `/westworld create <new-name> [seed]`: create a **new**, normal-terrain world with only Desert, Savanna, Badlands and Wooded Badlands selected by this plugin. Existing world folders are refused. This command does not pre-generate the whole map. World list is saved in `plugins/BrinelandWildWest/worlds.yml` and reloaded on startup.
-- `/westworld tp <name>`: visit a registered Wild West world. Both commands require `brineland.world.manage`, default operator.
-- Naturally spawned zombies in registered worlds are converted to named bandits/outlaws up to a configurable loaded cap. The code attempts to mount each on a horse and makes it shoot players with unlimited simulated ammo. Configuration lives under `bandits` in `plugins/BrinelandWildWest/config.yml`. Bandit behavior is not yet live-tested, and this does not currently replace zombies outside registered worlds or when the cap is reached.
+### Main overworld and bandits
+The generator uses normal vanilla terrain with only Desert, Savanna, Badlands and Wooded Badlands. It does not pre-generate the world. Configure the **main world**, not an additional one:
+
+1. Stop the server and back up the whole server, especially your world and configuration files.
+2. In `server.properties`, check the `level-name`. The usual value is `world`.
+3. In the existing `bukkit.yml`, add this under the root `worlds:` section (do not duplicate `worlds:` if it already exists). Replace `world` with the exact `level-name` if different:
+
+```yaml
+worlds:
+  world:
+    generator: BrinelandWildWest
+```
+
+4. Install the new JAR, start the server and inspect startup logs. Arclight generation compatibility needs a real-server test.
+
+Only **newly generated chunks** use the new biome selection; previously generated chunks are not converted. To have a four-biome world from the spawn, first back up the existing world, then with the server stopped rename the old `world` folder (or the folder matching `level-name`) and start a fresh main world with the same name. This resets that world's terrain and potentially world data. Never remove the backup. Terrain can have seams where old and new chunks meet. Nether and End are not restricted to the four overworld biomes.
+
+Regular natural zombies in the main overworld and registered Wild West worlds are converted to named bandits with revolvers and unlimited simulated ammunition. They try to ride a horse, chase nearby survival players and shoot with line of sight. Existing loaded normal zombies also convert by default. Settings under `bandits` include `convert-existing`, spawn chance and loaded cap; when the cap is reached, other zombies remain normal. Behavior and Arclight pathfinding have not been live-tested. The resource pack changes the appearance of every normal zombie for clients that load it, not just the tagged bandits. `/westworld` is retained for old optional worlds, but is not needed for the main world.
 
 ### Essentials
 `/spawn`, `/setspawn`, `/home`, `/sethome`, `/delhome`, `/homes`, `/warp`, `/setwarp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpaccept` and `/tpdeny`. Home names default to `home`; limit defaults to three, configurable in `config.yml`. Spawn, homes and warps are saved in `essentials-data.yml`. Teleport requests expire; `/back` is saved when a player quits or the plugin disables. `setspawn`, `setwarp` and `delwarp` default to operators; other commands default to everyone. Each has a corresponding `brineland.essentials.<command>` permission. Commands currently require an in-game player.
@@ -66,7 +80,7 @@ Requires both Vault **and** a separately installed compatible economy provider. 
 - Limits and cooldown are in `config.yml`. The GUI currently only lists active totals. Search, history and contribution views are not implemented. The system has mock tests but has **not** been tested with a real Vault economy or on Arclight.
 
 ## Build and tests
-Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. GitHub Actions checks that this JAR contains the main class referenced in `plugin.yml`. The legacy root project is separate and must not be used for this build. Sixteen automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
+Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. GitHub Actions checks that this JAR contains the main class referenced in `plugin.yml`. The root Maven project now delegates to this module. Automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
 
 ## Not implemented
 Large towns and structures, advanced turret features, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
