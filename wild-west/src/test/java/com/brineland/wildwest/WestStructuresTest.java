@@ -72,4 +72,17 @@ class WestStructuresTest {
         verify(world,never()).getChunkAt(anyInt(),anyInt());
     }
 
+    @Test void villageRefusesAnyUnloadedChunkBeforePlacing() {
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
+        assertFalse(new WestStructures(plugin,scope).place(world,0,64,0,"frontier_village"));
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+    }
+    @Test void villagePlacesLightsOnFlatNaturalTerrain() {
+        Block ground=mock(Block.class),air=mock(Block.class);
+        when(ground.getType()).thenReturn(Material.SAND); when(air.getType()).thenReturn(Material.AIR);
+        when(world.getBlockAt(anyInt(),eq(64),anyInt())).thenReturn(ground);
+        when(world.getBlockAt(anyInt(),intThat(y->y>64),anyInt())).thenReturn(air);
+        assertTrue(new WestStructures(plugin,scope).place(world,0,64,0,"frontier_village"));
+        verify(air,atLeast(4)).setType(eq(Material.LANTERN),eq(false));
+    }
 }

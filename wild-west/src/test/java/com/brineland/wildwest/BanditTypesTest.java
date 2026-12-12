@@ -14,7 +14,7 @@ class BanditTypesTest {
         var bandits=new Bandits(plugin,new WestWorlds(plugin));
         try {
             Monster mob=mock(Monster.class);
-            for(EntityType type:new EntityType[]{EntityType.ZOMBIE,EntityType.HUSK,EntityType.SKELETON}) {
+            for(EntityType type:new EntityType[]{EntityType.ZOMBIE,EntityType.HUSK,EntityType.SKELETON,EntityType.PIGLIN,EntityType.ZOMBIFIED_PIGLIN}) {
                 when(mob.getType()).thenReturn(type); assertTrue(bandits.supported(mob));
             }
             when(mob.getType()).thenReturn(EntityType.CREEPER); assertFalse(bandits.supported(mob));

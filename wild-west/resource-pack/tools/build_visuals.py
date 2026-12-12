@@ -61,8 +61,10 @@ def body(kind):
             part([12.8,7.5,7.5],[14,8.7,8.5],11); part([5.3,9.4,7.6],[8.6,10.1,8.4],2)
         elif kind=='assault_rifle':
             part([5.5,9.4,7.4],[9.5,9.9,8.6],11); part([10,7.1,6.9],[12,8.5,9.1],12)
+            part([6,10,7.35],[9.4,10.85,8.65],2); part([6.6,10.85,7.5],[8.8,11.1,8.5],11)
         elif kind=='ak47':
             part([5.7,9.4,7.2],[8.8,9.75,8.8],11); part([14.8,7.7,7.4],[15.6,8.6,8.6],11)
+            part([6.3,9.8,7.35],[9.2,10.65,8.65],2); part([6.7,10.65,7.5],[8.8,10.9,8.5],11)
     return c
 
 display={
@@ -100,6 +102,9 @@ for b in [(40,28,55,31),(36,60,51,63)]: rect(b,'#705039')
 # Flat outer-head layer forms a hat-like crown/band (vanilla model: no wide brim).
 for b in [(40,0,47,7),(32,8,63,9)]: rect(b,'#57331f')
 rect((32,10,63,10),'#b88944')
+# Stitching, vest buttons and a shoulder patch in the existing UV layout.
+for x,y in [(21,23),(21,26),(26,23),(26,26),(40,23),(51,23)]: rect((x,y,x,y),'#d6b47a')
+rect((24,24,24,24),'#e1be77'); rect((24,27,24,27),'#e1be77')
 put_png('assets/minecraft/textures/entity/zombie/zombie.png',skin)
 # A husk uses the same humanoid texture layout. Skeletons use a skull face.
 put_png('assets/minecraft/textures/entity/zombie/husk.png',skin)
@@ -110,6 +115,17 @@ sd.rectangle((9,10,10,11),fill='#241f1b'); sd.rectangle((13,10,14,11),fill='#241
 sd.rectangle((8,12,15,15),fill='#6f2925'); sd.rectangle((9,12,14,12),fill='#baaa85')
 sd.rectangle((10,13,13,13),fill='#d8cfab')
 put_png('assets/minecraft/textures/entity/skeleton/skeleton.png',skull)
+# Piglin textures use the game's piglin model UV; a brown bandana and clothing
+# are drawn on top of a pink face. This changes ALL piglins for pack users.
+pig=skin.copy(); pd=ImageDraw.Draw(pig)
+for b in [(8,0,15,7),(16,0,23,7),(0,8,7,15),(8,8,15,15),(16,8,23,15),(24,8,31,15)]: pd.rectangle(b,fill='#c99082')
+pd.rectangle((8,8,15,9),fill='#795343'); pd.rectangle((9,10,10,11),fill='#392c29');pd.rectangle((13,10,14,11),fill='#392c29')
+pd.rectangle((8,12,15,15),fill='#7c2826');pd.rectangle((10,12,13,12),fill='#d7a395')
+# Additional pink snout/ear regions used by the piglin head model.
+pd.rectangle((31,1,46,6),fill='#bc8477');pd.rectangle((51,6,63,15),fill='#bb8275')
+put_png('assets/minecraft/textures/entity/piglin/piglin.png',pig)
+zpig=pig.copy(); zd=ImageDraw.Draw(zpig);zd.rectangle((9,10,10,11),fill='#587145');zd.rectangle((13,10,14,11),fill='#587145')
+put_png('assets/minecraft/textures/entity/piglin/zombified_piglin.png',zpig)
 
 out=io.BytesIO()
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
