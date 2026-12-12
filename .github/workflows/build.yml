@@ -1,7 +1,37 @@
-name: Legacy build temporarily paused
-on: workflow_dispatch
+name: Build Wild West development plugin
+on:
+  push:
+    branches: [main, wild-west-rework]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  paused:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Migration in progress; no plugin artifact produced"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: wild-west/pom.xml
+      - name: Compile and run tests
+        working-directory: wild-west
+        run: mvn -B -ntp clean verify
+      - name: Verify plugin descriptor and main class
+        working-directory: wild-west
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/verify_artifact.py target/BrinelandWildWest.jar
+      - name: Decode experimental resource pack
+        run: base64 --decode wild-west/resource-pack/frontier-arsenal.zip.base64 > wild-west/target/Brineland-Frontier-Arsenal.zip
+      - name: Upload development files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Brineland-Wild-West-DEVELOPMENT
+          if-no-files-found: error
+          path: |
+            wild-west/target/BrinelandWildWest.jar
+            wild-west/target/Brineland-Frontier-Arsenal.zip
+            wild-west/README.md
