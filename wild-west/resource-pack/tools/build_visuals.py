@@ -97,6 +97,9 @@ for b in [(0,28,15,31),(16,60,31,63)]: rect(b,'#493225')
 rect((4,20,4,27),'#596466'); rect((20,52,20,59),'#596466')
 # Correct arm overlays, kept transparent otherwise; add cuffs.
 for b in [(40,28,55,31),(36,60,51,63)]: rect(b,'#705039')
+# Flat outer-head layer forms a hat-like crown/band (vanilla model: no wide brim).
+for b in [(40,0,47,7),(32,8,63,9)]: rect(b,'#57331f')
+rect((32,10,63,10),'#b88944')
 put_png('assets/minecraft/textures/entity/zombie/zombie.png',skin)
 # A husk uses the same humanoid texture layout. Skeletons use a skull face.
 put_png('assets/minecraft/textures/entity/zombie/husk.png',skin)

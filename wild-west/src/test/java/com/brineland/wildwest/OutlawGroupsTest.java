@@ -18,4 +18,15 @@ class OutlawGroupsTest {
         assertEquals(0,OutlawGroups.additional(new Random(0),-5,-4,-1));
         assertEquals(3,OutlawGroups.additional(new Random(0),4,2,10));
     }
+
+    @org.junit.jupiter.api.Test void normalAndRareBandsStayWithinRequestedSizes() {
+        java.util.Random normal=new java.util.Random(15), rare=new java.util.Random(16);
+        for(int i=0;i<1000;i++) {
+            int n=OutlawGroups.additional(normal,3,5,0,7,50)+1;
+            int r=OutlawGroups.additional(rare,3,5,1,7,50)+1;
+            org.junit.jupiter.api.Assertions.assertTrue(n>=3 && n<=5);
+            org.junit.jupiter.api.Assertions.assertTrue(r>=6 && r<=7);
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1,OutlawGroups.additional(normal,3,5,1,7,1));
+    }
 }

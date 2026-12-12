@@ -3,10 +3,13 @@ bandits:
   spawn-chance: 1.0
   convert-existing: true # Also convert loaded zombies, husks and skeletons, up to max-loaded.
   max-loaded: 50
+  horse-chance: 0.35
   groups:
     enabled: true
-    min-size: 2 # Total including the original natural spawn.
-    max-size: 4
+    min-size: 3 # Total including the original natural spawn.
+    max-size: 5
+    rare-chance: 0.10
+    rare-max-size: 7
   range: 24
   damage: 5
   shot-interval-ticks: 40
@@ -31,6 +34,12 @@ turrets:
 
 structures:
   auto-scatter: true # Experimental: back up first; no claim-plugin integration.
-  existing-chunks: false # Set true only after backing up a downloaded world.
+  existing-chunks: true # Backup first: no claim-plugin integration.
   minimum-spawn-distance: 256
   one-in-chunks: 40
+
+# Shown in /rules; keep each line short.
+rules:
+  - Be respectful.
+  - Do not cheat or grief.
+  - Follow staff instructions.

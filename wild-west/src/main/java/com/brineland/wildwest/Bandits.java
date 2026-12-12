@@ -8,6 +8,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.world.*;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
@@ -58,24 +59,34 @@ final class Bandits implements Listener {
         zombie.getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);
         if(zombie instanceof Zombie z) { z.setAdult(); z.setShouldBurnInDay(false); }
         if(zombie instanceof AbstractSkeleton skeleton) skeleton.setShouldBurnInDay(false);
-        zombie.setCustomName(random.nextBoolean()?"§6Bandit":"§cOutlaw"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
+        zombie.setCustomName(zombie.getType()==EntityType.SKELETON?"§cOutlaw":"§6Bandit"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
         EntityEquipment eq=zombie.getEquipment();
         if(eq!=null) {
-            eq.setHelmet(new ItemStack(Material.LEATHER_HELMET)); eq.setHelmetDropChance(0);
+            eq.setHelmet(clothes(Material.LEATHER_HELMET, Color.fromRGB(89,52,30))); eq.setHelmetDropChance(0);
+            eq.setChestplate(clothes(Material.LEATHER_CHESTPLATE,Color.fromRGB(111,69,41))); eq.setChestplateDropChance(0);
+            eq.setLeggings(clothes(Material.LEATHER_LEGGINGS,Color.fromRGB(72,59,46))); eq.setLeggingsDropChance(0);
+            eq.setBoots(clothes(Material.LEATHER_BOOTS,Color.fromRGB(64,39,26))); eq.setBootsDropChance(0);
             eq.setItemInMainHand(plugin.makeGun(WildWestPlugin.Gun.REVOLVER,0)); eq.setItemInMainHandDropChance(0);
         }
         active.add(zombie.getUniqueId());
-        try {
+        if(random.nextDouble()<Math.max(0,Math.min(1,plugin.getConfig().getDouble("bandits.horse-chance",0.35)))) try {
             Horse horse=zombie.getWorld().spawn(zombie.getLocation(),Horse.class);
             horse.setRemoveWhenFarAway(true); if(!horse.addPassenger(zombie)) horse.remove();
         } catch(RuntimeException ex) {plugin.getLogger().warning("Could not spawn bandit horse: "+ex.getMessage());}
         return true;
     }
+    private ItemStack clothes(Material type,Color color) {
+        ItemStack item=new ItemStack(type);
+        if(item.getItemMeta() instanceof LeatherArmorMeta meta) {meta.setColor(color);item.setItemMeta(meta);}
+        return item;
+    }
     private void spawnGroup(Monster leader) {
         if(!plugin.getConfig().getBoolean("bandits.groups.enabled",true)) return;
         int available=Math.max(0, plugin.getConfig().getInt("bandits.max-loaded",50)-active.size());
-        int additional=OutlawGroups.additional(random,plugin.getConfig().getInt("bandits.groups.min-size",2),
-                plugin.getConfig().getInt("bandits.groups.max-size",4),available);
+        int additional=OutlawGroups.additional(random,plugin.getConfig().getInt("bandits.groups.min-size",3),
+                plugin.getConfig().getInt("bandits.groups.max-size",5),
+                plugin.getConfig().getDouble("bandits.groups.rare-chance",0.1),
+                plugin.getConfig().getInt("bandits.groups.rare-max-size",7),available);
         World world=leader.getWorld(); Location base=leader.getLocation();
         EntityType[] choices={EntityType.ZOMBIE,EntityType.HUSK,EntityType.SKELETON};
         for(int i=0;i<additional;i++) {
