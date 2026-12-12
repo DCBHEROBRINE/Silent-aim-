@@ -13,7 +13,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import java.util.*;
 
-/** Converts regular zombies into mounted bandits in the main and registered worlds. */
+/** Converts normal zombies, husks and skeletons into armed bandits in the main world. */
 final class Bandits implements Listener {
     private final WildWestPlugin plugin;
     private final WestWorlds worlds;
@@ -29,25 +29,31 @@ final class Bandits implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin,()->Bukkit.getWorlds().forEach(w->{if(worlds.isWestWorld(w)) for(LivingEntity e:w.getLivingEntities()) inspect(e);}),20);
     }
     private boolean tagged(Entity entity) { return entity.getPersistentDataContainer().has(key,PersistentDataType.BYTE); }
-    private void track(Entity entity) {if(entity instanceof Zombie && tagged(entity)) active.add(entity.getUniqueId());}
+    boolean supported(Entity e) {
+        return e instanceof Monster && !e.hasMetadata("NPC") &&
+                (e.getType()==EntityType.ZOMBIE || e.getType()==EntityType.HUSK || e.getType()==EntityType.SKELETON);
+    }
+    private void track(Entity entity) {if(supported(entity) && tagged(entity)) active.add(entity.getUniqueId());}
     private void inspect(Entity e) {
         if (tagged(e)) { track(e); return; }
         if (plugin.getConfig().getBoolean("bandits.enabled",true)
                 && plugin.getConfig().getBoolean("bandits.convert-existing",true)
-                && e instanceof Zombie z && e.getType()==EntityType.ZOMBIE) convert(z);
+                && supported(e)) convert((Monster)e);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void onSpawn(CreatureSpawnEvent event) {
-        if(!(event.getEntity() instanceof Zombie zombie) || event.getEntityType()!=EntityType.ZOMBIE || event.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.NATURAL || !worlds.isWestWorld(zombie.getWorld())) return;
+        if(!supported(event.getEntity()) || event.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.NATURAL || !worlds.isWestWorld(event.getEntity().getWorld())) return;
+        Monster zombie=(Monster)event.getEntity();
         if(!plugin.getConfig().getBoolean("bandits.enabled",true)) return;
         double chance=Math.max(0,Math.min(1,plugin.getConfig().getDouble("bandits.spawn-chance",0.6)));
         if(random.nextDouble()>=chance) return;
         Bukkit.getScheduler().runTask(plugin,()->convert(zombie));
     }
-    private void convert(Zombie zombie) {
+    private void convert(Monster zombie) {
         int max=Math.max(0,plugin.getConfig().getInt("bandits.max-loaded",50));
-        if(!zombie.isValid() || zombie.isDead() || tagged(zombie) || !worlds.isWestWorld(zombie.getWorld()) || active.size()>=max) return;
+        if(!supported(zombie) || !zombie.isValid() || zombie.isDead() || tagged(zombie) || !worlds.isWestWorld(zombie.getWorld()) || active.size()>=max) return;
         zombie.getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);
-        zombie.setAdult(); zombie.setShouldBurnInDay(false); zombie.setCustomName(random.nextBoolean()?"§6Bandit":"§cOutlaw"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
+        if(zombie instanceof Zombie z) { z.setAdult(); z.setShouldBurnInDay(false); }
+        zombie.setCustomName(random.nextBoolean()?"§6Bandit":"§cOutlaw"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
         EntityEquipment eq=zombie.getEquipment();
         if(eq!=null) {
             eq.setHelmet(new ItemStack(Material.LEATHER_HELMET)); eq.setHelmetDropChance(0);
@@ -61,6 +67,10 @@ final class Bandits implements Listener {
     }
     @EventHandler public void onChunkLoad(ChunkLoadEvent e) {if(worlds.isWestWorld(e.getWorld())) for(Entity entity:e.getChunk().getEntities()) inspect(entity);}
     @EventHandler public void onChunkUnload(ChunkUnloadEvent e) {for(Entity entity:e.getChunk().getEntities()) {active.remove(entity.getUniqueId()); nextShot.remove(entity.getUniqueId());}}
+    // Prevent tagged skeletons from using a vanilla bow in addition to revolver shots.
+    @EventHandler(ignoreCancelled=true) public void onBow(EntityShootBowEvent e) {
+        if(tagged(e.getEntity()) && supported(e.getEntity())) e.setCancelled(true);
+    }
     @EventHandler public void onDeath(EntityDeathEvent e) {active.remove(e.getEntity().getUniqueId()); nextShot.remove(e.getEntity().getUniqueId());}
     private void tick() {
         if(!plugin.getConfig().getBoolean("bandits.enabled",true)) return;
@@ -70,10 +80,10 @@ final class Bandits implements Listener {
         long cooldown=Math.max(1000,plugin.getConfig().getLong("bandits.shot-interval-ticks",40)*50L);
         for(UUID id:new ArrayList<>(active)) {
             Entity raw=Bukkit.getEntity(id);
-            if(!(raw instanceof Zombie z) || !z.isValid() || z.isDead()) {active.remove(id); nextShot.remove(id); continue;}
+            if(!(raw instanceof Monster z) || !supported(z) || !z.isValid() || z.isDead()) {active.remove(id); nextShot.remove(id); continue;}
             if(!worlds.isWestWorld(z.getWorld()) || now<nextShot.getOrDefault(id,0L)) continue;
             Player closest=null; double dist=range*range;
-            for(Entity e:z.getNearbyEntities(range,range,range)) if(e instanceof Player p && p.getGameMode()!=GameMode.CREATIVE && p.getGameMode()!=GameMode.SPECTATOR && !p.isDead()) {
+            for(Entity e:z.getNearbyEntities(range,range,range)) if(e instanceof Player p && !p.hasMetadata("NPC") && p.getGameMode()!=GameMode.CREATIVE && p.getGameMode()!=GameMode.SPECTATOR && !p.isDead()) {
                 double d=p.getLocation().distanceSquared(z.getLocation()); if(d<dist && z.hasLineOfSight(p)) {dist=d;closest=p;}
             }
             if(closest==null) continue;

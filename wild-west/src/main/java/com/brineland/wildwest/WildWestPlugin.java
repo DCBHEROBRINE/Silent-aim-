@@ -8,8 +8,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.*;
-import org.bukkit.generator.ChunkGenerator;
-import org.bukkit.generator.BiomeProvider;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -46,9 +44,6 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         private Inventory inventory;
         public Inventory getInventory() { return inventory; }
     }
-    // Called by the server before world creation, after bukkit.yml selects this plugin.
-    @Override public ChunkGenerator getDefaultWorldGenerator(String worldName, String id) { return new WestTerrainGenerator(); }
-    @Override public BiomeProvider getDefaultBiomeProvider(String worldName, String id) { return new WestBiomeProvider(); }
     @Override public void onEnable() {
         gunKey = new NamespacedKey(this,"gun"); ammoKey = new NamespacedKey(this,"ammo"); loadedKey = new NamespacedKey(this,"loaded");
         Objects.requireNonNull(getCommand("guns")).setExecutor(this);
@@ -58,6 +53,9 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         saveDefaultConfig();
         westWorlds = new WestWorlds(this);
         bandits = new Bandits(this,westWorlds);
+        var structures = new WestStructures(this,westWorlds);
+        Objects.requireNonNull(getCommand("westbuild")).setExecutor(structures);
+        Objects.requireNonNull(getCommand("westbuild")).setTabCompleter(structures);
         turrets = new Turrets(this);
         Objects.requireNonNull(getCommand("turret")).setExecutor(turrets);
         Objects.requireNonNull(getCommand("turret")).setTabCompleter(turrets);
@@ -66,8 +64,6 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
             Objects.requireNonNull(getCommand(name)).setExecutor(essentials);
             Objects.requireNonNull(getCommand(name)).setTabCompleter(essentials);
         }
-        Objects.requireNonNull(getCommand("westworld")).setExecutor(westWorlds);
-        Objects.requireNonNull(getCommand("westworld")).setTabCompleter(westWorlds);
         var bountyCommand=Objects.requireNonNull(getCommand("bounty"));
         if(getConfig().getBoolean("bounties.enabled",false) && Bukkit.getPluginManager().isPluginEnabled("Vault")) {
             try {bounties=new Bounties(this); bountyCommand.setExecutor(bounties); bountyCommand.setTabCompleter(bounties);}

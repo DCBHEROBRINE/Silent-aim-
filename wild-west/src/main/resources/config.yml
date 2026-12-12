@@ -1,7 +1,7 @@
 bandits:
   enabled: true
   spawn-chance: 1.0
-  convert-existing: true # Also convert already-loaded normal zombies, up to max-loaded.
+  convert-existing: true # Also convert loaded zombies, husks and skeletons, up to max-loaded.
   max-loaded: 50
   range: 24
   damage: 5
@@ -24,3 +24,7 @@ turrets:
   range: 16
   damage: 4
   interval-ticks: 10
+
+structures:
+  auto-scatter: false # Experimental: only new chunks; no claim-plugin integration. Back up first.
+  one-in-chunks: 150

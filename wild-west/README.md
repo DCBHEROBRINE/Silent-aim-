@@ -1,6 +1,6 @@
 # Brineland Wild West — development build
 
-**Incomplete development build. Not production-ready.** The code compiles against Paper API 26.3 build 245, matching the reported Arclight API; a few MockBukkit and pure unit tests pass, but world generation, bandits and combat have not been tested on Arclight. Back up your server and use a separate test server/world. Do not replace an existing production plugin.
+**Incomplete development build. Not production-ready.** The code compiles against Paper API 26.3 build 245, matching the reported Arclight API; a few MockBukkit and pure unit tests pass, but bandits, structure placement and combat have not been tested on Arclight. Back up your server and use a separate test server/world. Do not replace an existing production plugin.
 
 ## GitHub Actions download
 1. On GitHub open the **Actions** tab and select **Build Wild West development plugin**.
@@ -8,7 +8,7 @@
 3. Download the `Brineland-Wild-West-DEVELOPMENT` artifact. It contains `BrinelandWildWest.jar`, the experimental gun-art resource-pack ZIP and this README.
 4. Only on a test server: stop the server, put the JAR in `plugins/`, then start the server. Do not use it alongside the old Brineland plugin: commands and other behavior may conflict. No player mod is required.
 
-The resource pack contains new 3D gun models, bullet art, and a custom texture for normal zombies. Vanilla resource packs cannot identify a plugin-tagged zombie, so **all normal zombies** look like bandits for players using this pack, including outside the Wild West world. The pack is not automatically hosted or distributed; update your hosted pack and its SHA-1 after installing a new build. Client hand positions and visuals still need testing in Minecraft 26.3.
+The resource pack contains new 3D gun models, bullet art, and custom textures for zombies, husks and skeletons. Vanilla resource packs cannot identify plugin-tagged entities, so **all mobs of these three types** use the new textures for players using this pack, including outside the main world. The pack is not automatically hosted or distributed; update your hosted pack and its SHA-1 after installing a new build. Client hand positions and visuals still need testing in Minecraft 26.3.
 
 ## Current features and commands
 
@@ -44,24 +44,17 @@ DBI
 | ASSAULT_RIFLE | Orange |
 | MINIGUN | Black |
 
-### Main overworld and bandits
-The generator uses normal vanilla terrain with only Desert, Savanna, Badlands and Wooded Badlands. It does not pre-generate the world. Configure the **main world**, not an additional one:
+### Existing main world, bandits and small structures
+The previous biome generator and `/westworld` command are no longer active. Back up the server and remove only the `generator: BrinelandWildWest` entry for your main world from `bukkit.yml` before starting this version. Do not delete any world or world data. Install a compatible world separately as your server's main world following its provider's instructions.
 
-1. Stop the server and back up the whole server, especially your world and configuration files.
-2. In `server.properties`, check the `level-name`. The usual value is `world`.
-3. In the existing `bukkit.yml`, add this under the root `worlds:` section (do not duplicate `worlds:` if it already exists). Replace `world` with the exact `level-name` if different:
+Normal zombies, husks and skeletons in the main overworld can become revolver-equipped bandits. Existing loaded mobs convert by default, and natural spawns convert according to `bandits.spawn-chance`; the `max-loaded` cap can leave other mobs unchanged. Citizens NPCs are excluded. Bandits use unlimited simulated ammunition, attempt to ride horses and attack nearby players. Requires a real Arclight test; horse pathfinding and shooting are not guaranteed on every hybrid server. The pack changes all zombies, husks and skeletons for pack users, even unconverted ones.
 
-```yaml
-worlds:
-  world:
-    generator: BrinelandWildWest
-```
+Operators can look at flat, empty natural ground and use `/westbuild camp`, `/westbuild shack`, or `/westbuild ranch`. These are **small, simple structures**, not full ghost towns, canyons, or merchant NPCs. Camp and shack include basic loot; the ranch has a pasture and simple stable, not a horse-trading or upgrade system. Placement requires an 11x11 level area, air above, and already-loaded chunks; it does not integrate with land-claim plugins. Back up the world and test away from player builds.
 
-4. Install the new JAR, start the server and inspect startup logs. Arclight generation compatibility needs a real-server test.
+Optional automatic scatter is **off by default**. To experiment, add `structures.auto-scatter: true` under a `structures:` section in `plugins/BrinelandWildWest/config.yml` and restart. It only considers *new* chunks in the main world, so it will not populate existing downloaded terrain. Adjust `one-in-chunks` to control frequency. No protection-plugin checks are implemented; keep it disabled on a live or claimed map.
 
-Only **newly generated chunks** use the new biome selection; previously generated chunks are not converted. To have a four-biome world from the spawn, first back up the existing world, then with the server stopped rename the old `world` folder (or the folder matching `level-name`) and start a fresh main world with the same name. This resets that world's terrain and potentially world data. Never remove the backup. Terrain can have seams where old and new chunks meet. Nether and End are not restricted to the four overworld biomes.
-
-Regular natural zombies in the main overworld and registered Wild West worlds are converted to named bandits with revolvers and unlimited simulated ammunition. They try to ride a horse, chase nearby survival players and shoot with line of sight. Existing loaded normal zombies also convert by default. Settings under `bandits` include `convert-existing`, spawn chance and loaded cap; when the cap is reached, other zombies remain normal. Behavior and Arclight pathfinding have not been live-tested. The resource pack changes the appearance of every normal zombie for clients that load it, not just the tagged bandits. `/westworld` is retained for old optional worlds, but is not needed for the main world.
+### Citizens, Shopkeepers, Sentinel (not integrated)
+Install compatible versions separately if you want to experiment on a test server. Compatibility with Arclight 26.3 is not verified. This plugin does not create or configure merchants or Sentinel NPCs, and has no wanted-level system. Sentinel's documented supported weapons do not include these marked-stick guns, so do not assume Sentinel NPCs can shoot them. See https://wiki.citizensnpcs.co/API, https://github.com/Shopkeepers/Shopkeepers-Wiki/wiki/Citizens-Shopkeepers and https://github.com/mcmonkeyprojects/Sentinel. Never allow this plugin to convert Citizens entities; they are skipped using Citizens' NPC metadata.
 
 ### Essentials
 `/spawn`, `/setspawn`, `/home`, `/sethome`, `/delhome`, `/homes`, `/warp`, `/setwarp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpaccept` and `/tpdeny`. Home names default to `home`; limit defaults to three, configurable in `config.yml`. Spawn, homes and warps are saved in `essentials-data.yml`. Teleport requests expire; `/back` is saved when a player quits or the plugin disables. `setspawn`, `setwarp` and `delwarp` default to operators; other commands default to everyone. Each has a corresponding `brineland.essentials.<command>` permission. Commands currently require an in-game player.
@@ -83,4 +76,4 @@ Requires both Vault **and** a separately installed compatible economy provider. 
 Java 25 and Maven are required. From this directory run `mvn clean verify`. The result is `target/BrinelandWildWest.jar`. GitHub Actions checks that this JAR contains the main class referenced in `plugin.yml`. The root Maven project now delegates to this module. Automated tests cover definitions, biome-selection determinism, simulated recipe/menu creation, ammunition reload, and saving/deleting homes, pooled bounty contributions simulated payouts, and turret-item permissions. They do **not** replace live Paper/Arclight, Minecraft client, resource-pack, combat, world, restart or multiplayer tests.
 
 ## Not implemented
-Large towns and structures, advanced turret features, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
+Large ghost towns, canyons, automatic merchants, horse trading and upgrades, Sentinel gun integration, wanted-level sheriffs, advanced turret features, advanced bounty GUI, automatic resource-pack distribution, admin panel, NPC system, authentication, anti-cheat, many requested management commands, custom TAB, advanced configuration, databases, and a full test suite are **not included**. Do not rely on this build for a real public server or describe it as finished.
