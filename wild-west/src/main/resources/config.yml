@@ -3,6 +3,10 @@ bandits:
   spawn-chance: 1.0
   convert-existing: true # Also convert loaded zombies, husks and skeletons, up to max-loaded.
   max-loaded: 50
+  groups:
+    enabled: true
+    min-size: 2 # Total including the original natural spawn.
+    max-size: 4
   range: 24
   damage: 5
   shot-interval-ticks: 40
@@ -26,5 +30,7 @@ turrets:
   interval-ticks: 10
 
 structures:
-  auto-scatter: false # Experimental: only new chunks; no claim-plugin integration. Back up first.
-  one-in-chunks: 150
+  auto-scatter: true # Experimental: back up first; no claim-plugin integration.
+  existing-chunks: false # Set true only after backing up a downloaded world.
+  minimum-spawn-distance: 256
+  one-in-chunks: 40

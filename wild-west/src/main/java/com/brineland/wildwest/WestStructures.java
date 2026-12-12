@@ -7,15 +7,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import java.util.*;
 
 /** Small optional structures. Strict checks avoid replacing existing blocks above ground. */
 final class WestStructures implements Listener, TabExecutor {
     private final WildWestPlugin plugin;
     private final WestWorlds worlds;
+    private final NamespacedKey checkedKey;
     private static final List<String> TYPES=List.of("camp", "shack", "ranch");
     WestStructures(WildWestPlugin plugin, WestWorlds worlds) {
-        this.plugin=plugin; this.worlds=worlds;
+        this.plugin=plugin; this.worlds=worlds; this.checkedKey=new NamespacedKey(plugin,"structure_checked");
         Bukkit.getPluginManager().registerEvents(this,plugin);
     }
     private static boolean natural(Material material) {
@@ -28,25 +30,37 @@ final class WestStructures implements Listener, TabExecutor {
         };
     }
     @EventHandler(ignoreCancelled=true) public void onChunk(ChunkLoadEvent event) {
-        if(!event.isNewChunk() || !plugin.getConfig().getBoolean("structures.auto-scatter",false) || !worlds.isWestWorld(event.getWorld())) return;
+        if(!plugin.getConfig().getBoolean("structures.auto-scatter",true) || !worlds.isWestWorld(event.getWorld())) return;
+        if(!event.isNewChunk() && !plugin.getConfig().getBoolean("structures.existing-chunks",false)) return;
         World w=event.getWorld(); int cx=event.getChunk().getX(), cz=event.getChunk().getZ();
-        int chance=Math.max(20,plugin.getConfig().getInt("structures.one-in-chunks",150));
+        int chance=Math.max(20,plugin.getConfig().getInt("structures.one-in-chunks",40));
+        int x=(cx<<4)+8,z=(cz<<4)+8;
+        int minDist=Math.max(0,Math.min(100000,plugin.getConfig().getInt("structures.minimum-spawn-distance",256)));
+        Location spawn=w.getSpawnLocation(); double dx=(double)x-spawn.getBlockX(), dz=(double)z-spawn.getBlockZ();
+        if(dx*dx+dz*dz<(double)minDist*minDist) return;
         Random random=new Random(w.getSeed() ^ (cx*341873128712L) ^ (cz*132897987541L) ^ 0x57e57L);
         if(random.nextInt(chance)!=0) return;
         String type=TYPES.get(random.nextInt(TYPES.size()));
+        // Run later, not inside the chunk load event. Never load/generate chunks here.
         Bukkit.getScheduler().runTaskLater(plugin,()->{
-            if(!w.isChunkLoaded(cx,cz)) return;
-            int x=(cx<<4)+8,z=(cz<<4)+8,y=w.getHighestBlockYAt(x,z);
-            place(w,x,y,z,type);
+            if(!plugin.getConfig().getBoolean("structures.auto-scatter",true) || !w.isChunkLoaded(cx,cz)) return;
+            Chunk chunk=w.getChunkAt(cx,cz);
+            var data=chunk.getPersistentDataContainer();
+            if(data.has(checkedKey,PersistentDataType.BYTE)) return;
+            data.set(checkedKey,PersistentDataType.BYTE,(byte)1);
+            int y=w.getHighestBlockYAt(x,z);
+            if(!place(w,x,y,z,type)) place(w,x,y+1,z,type);
         },20);
     }
-    // Ground must be level, natural and dry; all blocks above it must be empty.
+    // Ground must be natural and nearly level; all blocks above it must be empty.
     // Never generate/load neighbouring chunks in order to place a structure.
     private boolean clear(World w,int x,int y,int z) {
         if(y< w.getMinHeight() || y+7>=w.getMaxHeight()) return false;
         for(int dx=-5;dx<=5;dx++) for(int dz=-5;dz<=5;dz++) {
             int bx=x+dx,bz=z+dz;
-            if(!w.isChunkLoaded(bx>>4,bz>>4) || !natural(w.getBlockAt(bx,y,bz).getType())) return false;
+            if(!w.isChunkLoaded(bx>>4,bz>>4)) return false;
+            Material surface=w.getBlockAt(bx,y,bz).getType();
+            if(!natural(surface) && !(surface.isAir() && y>w.getMinHeight() && natural(w.getBlockAt(bx,y-1,bz).getType()))) return false;
             for(int dy=1;dy<=6;dy++) if(!w.getBlockAt(bx,y+dy,bz).getType().isAir()) return false;
         }
         return true;
@@ -54,6 +68,11 @@ final class WestStructures implements Listener, TabExecutor {
     private void block(World w,int x,int y,int z,Material type) { w.getBlockAt(x,y,z).setType(type,false); }
     boolean place(World w,int x,int y,int z,String type) {
         if(!TYPES.contains(type) || !worlds.isWestWorld(w) || !clear(w,x,y,z)) return false;
+        // Fill only one-block air depressions, using their existing natural material.
+        for(int dx=-5;dx<=5;dx++) for(int dz=-5;dz<=5;dz++) {
+            Block floor=w.getBlockAt(x+dx,y,z+dz);
+            if(floor.getType().isAir()) floor.setType(w.getBlockAt(x+dx,y-1,z+dz).getType(),false);
+        }
         if(type.equals("camp")) {
             block(w,x,y+1,z,Material.CAMPFIRE);
             // Two simple open-sided tents and a hidden supply chest.
@@ -98,15 +117,26 @@ final class WestStructures implements Listener, TabExecutor {
     @Override public boolean onCommand(CommandSender sender,Command cmd,String label,String[] args) {
         if(!sender.hasPermission("brineland.structures.admin")) {sender.sendMessage("§cNo permission."); return true;}
         if(!(sender instanceof Player p)) {sender.sendMessage("Only a player can choose a location.");return true;}
-        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch> — look at flat natural ground first.");return true;}
+        if(args.length==2 && args[0].equalsIgnoreCase("scatter")) {
+            String mode=args[1].toLowerCase(Locale.ROOT);
+            if(!List.of("new","existing","off").contains(mode)) {sender.sendMessage("§e/westbuild scatter <new|existing|off>");return true;}
+            plugin.getConfig().set("structures.auto-scatter",!mode.equals("off"));
+            plugin.getConfig().set("structures.existing-chunks",mode.equals("existing"));
+            plugin.saveConfig();
+            sender.sendMessage("§eScatter: "+mode+". Existing mode changes loaded old chunks: backup first; land claims are not checked.");
+            return true;
+        }
+        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch> | /westbuild scatter <new|existing|off>");return true;}
         Block target=p.getTargetBlockExact(16);
         if(target==null) {p.sendMessage("§cLook at a nearby natural ground block.");return true;}
         if(place(target.getWorld(),target.getX(),target.getY(),target.getZ(),args[0].toLowerCase(Locale.ROOT))) p.sendMessage("§aPlaced "+args[0]+".");
-        else p.sendMessage("§cNo placement: requires a flat 11x11 natural, empty, loaded area in the main world.");
+        else p.sendMessage("§cNo placement: requires a nearly level 11x11 natural, empty, loaded area in the main world.");
         return true;
     }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String label,String[] args) {
-        if(args.length!=1 || !sender.hasPermission("brineland.structures.admin")) return List.of();
-        return TYPES.stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if(!sender.hasPermission("brineland.structures.admin")) return List.of();
+        if(args.length==1) return List.of("camp","shack","ranch","scatter").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if(args.length==2 && args[0].equalsIgnoreCase("scatter")) return List.of("new","existing","off").stream().filter(x->x.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        return List.of();
     }
 }

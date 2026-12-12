@@ -1,6 +1,9 @@
 package com.brineland.wildwest;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.*;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -39,4 +42,34 @@ class WestStructuresTest {
         verify(ground,never()).setType(any(),anyBoolean());
         verify(air,atLeastOnce()).setType(any(),eq(false));
     }
+    @Test void randomStructuresCanBeExplicitlyEnabledForExistingChunks() {
+        plugin.getConfig().set("structures.auto-scatter",true);
+        plugin.getConfig().set("structures.existing-chunks",true);
+        plugin.getConfig().set("structures.minimum-spawn-distance",0);
+        plugin.getConfig().set("structures.one-in-chunks",20);
+        when(world.getSeed()).thenReturn(123L); when(world.getSpawnLocation()).thenReturn(new Location(world,0,64,0));
+        Block ground=mock(Block.class),air=mock(Block.class);
+        when(ground.getType()).thenReturn(Material.SAND); when(air.getType()).thenReturn(Material.AIR);
+        when(world.getBlockAt(anyInt(),eq(64),anyInt())).thenReturn(ground);
+        when(world.getBlockAt(anyInt(),intThat(y->y>64),anyInt())).thenReturn(air);
+        when(world.getHighestBlockYAt(anyInt(),anyInt())).thenReturn(64);
+        int cx=0,cz=0;
+        while(new java.util.Random(123L ^ (cx*341873128712L) ^ (cz*132897987541L) ^ 0x57e57L).nextInt(20)!=0) cx++;
+        Chunk chunk=mock(Chunk.class); when(chunk.getWorld()).thenReturn(world); when(chunk.getX()).thenReturn(cx); when(chunk.getZ()).thenReturn(cz);
+        PersistentDataContainer data=mock(PersistentDataContainer.class); when(chunk.getPersistentDataContainer()).thenReturn(data);
+        when(world.getChunkAt(cx,cz)).thenReturn(chunk);
+        new WestStructures(plugin,scope).onChunk(new ChunkLoadEvent(chunk,false));
+        server.getScheduler().performTicks(22);
+        verify(data).set(any(NamespacedKey.class),eq(PersistentDataType.BYTE),eq((byte)1));
+        verify(air,atLeastOnce()).setType(any(),eq(false));
+    }
+    @Test void existingChunksAreIgnoredWithoutExplicitOptIn() {
+        plugin.getConfig().set("structures.auto-scatter",true);
+        plugin.getConfig().set("structures.existing-chunks",false);
+        Chunk chunk=mock(Chunk.class); when(chunk.getWorld()).thenReturn(world);
+        new WestStructures(plugin,scope).onChunk(new ChunkLoadEvent(chunk,false));
+        server.getScheduler().performTicks(22);
+        verify(world,never()).getChunkAt(anyInt(),anyInt());
+    }
+
 }

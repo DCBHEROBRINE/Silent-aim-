@@ -1,5 +1,5 @@
 name: BrinelandWildWest
-version: '0.3.0-dev'
+version: '0.4.0-dev'
 load: STARTUP
 main: com.brineland.wildwest.WildWestPlugin
 api-version: '26.3'
@@ -61,7 +61,7 @@ commands:
     permission: brineland.guns.view
   westbuild:
     description: Place a small Wild West structure on flat natural ground
-    usage: /westbuild <camp|shack|ranch>
+    usage: /westbuild <camp|shack|ranch|scatter>
     permission: brineland.structures.admin
   westgive:
     description: Give a gun or ammunition
