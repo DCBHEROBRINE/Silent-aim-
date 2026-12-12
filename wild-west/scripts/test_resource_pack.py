@@ -21,6 +21,8 @@ class ResourcePackTests(unittest.TestCase):
             self.assertTrue(z.read('assets/minecraft/textures/entity/zombie/zombie.png').startswith(b'\x89PNG\r\n\x1a\n'))
             self.assertTrue(z.read('assets/minecraft/textures/entity/zombie/husk.png').startswith(b'\x89PNG\r\n\x1a\n'))
             self.assertTrue(z.read('assets/minecraft/textures/entity/skeleton/skeleton.png').startswith(b'\x89PNG\r\n\x1a\n'))
+            self.assertTrue(z.read('assets/minecraft/textures/entity/piglin/piglin.png').startswith(b'\x89PNG\r\n\x1a\n'))
+            self.assertTrue(z.read('assets/minecraft/textures/entity/piglin/zombified_piglin.png').startswith(b'\x89PNG\r\n\x1a\n'))
             self.assertTrue(z.read('assets/brineland/textures/item/gun_materials.png').startswith(b'\x89PNG\r\n\x1a\n'))
             button=json.loads(z.read('assets/minecraft/items/stone_button.json'))['model']
             self.assertEqual(button['fallback']['model'],'minecraft:block/stone_button_inventory')

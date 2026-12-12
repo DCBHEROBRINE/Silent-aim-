@@ -43,3 +43,15 @@ rules:
   - Be respectful.
   - Do not cheat or grief.
   - Follow staff instructions.
+
+# Damage is measured in health points; 2 points = one heart before armor.
+guns:
+  scope-walk-speed: 0.04 # Smaller values reduce movement and may narrow client FOV.
+  damage:
+    ak47: 14
+    mp5: 11
+    shotgun: 24
+    sniper: 36
+    revolver: 18
+    assault_rifle: 16
+    minigun: 11

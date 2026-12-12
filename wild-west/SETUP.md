@@ -8,7 +8,7 @@ This is an experimental plugin, not the finished server suite. **No client mod i
 2. GitHub → Actions → latest successful **Build Wild West development plugin** run on `main` → `Brineland-Wild-West-DEVELOPMENT`. Extract its ZIP and upload **only** `BrinelandWildWest.jar` into `plugins/`. Do not install it together with the older Brineland JAR. Preserve data folders and your world.
 3. Install your chosen world separately as your server's normal main world. Remove any old Brineland `generator:` entry in `bukkit.yml`; do not delete or regenerate the world. This plugin adds small structures as chunks load, not a biome generator.
 4. First launch **enables scattering on old as well as new chunks**, even if old config said false. Chunks are considered progressively; not all are changed immediately. Each attempt requires a clear natural surface and is kept 256 blocks from spawn by default, but player claims are **not** respected. Keep a backup. After first startup, stop it or run `/westbuild scatter off` to stop further placement, or toggle it in `/admin`. Existing structures remain. You can edit `plugins/BrinelandWildWest/config.yml` after first startup and restart.
-5. Rehost the provided resource-pack ZIP at a direct HTTPS URL and configure distribution via the server's resource-pack settings. Update the pack SHA-1 after replacing it. Test Java and Bedrock clients separately: a Java resource pack is not automatically a Bedrock pack. Without the pack, items work but look like ordinary sticks/buttons. Skin textures apply to every zombie, husk and skeleton viewed with the pack.
+5. Rehost the provided resource-pack ZIP at a direct HTTPS URL and configure distribution via the server's resource-pack settings. Update the pack SHA-1 after replacing it. Test Java and Bedrock clients separately: a Java resource pack is not automatically a Bedrock pack. Without the pack, items work but look like ordinary sticks/buttons. Skin textures apply to every zombie, husk, skeleton, piglin and zombified piglin viewed with the pack, including unconverted mobs and other worlds.
 
 ## 2. Gameplay and conservative starting values
 
@@ -25,7 +25,7 @@ This is an experimental plugin, not the finished server suite. **No client mod i
 | `essentials.max-homes` / `tpa-expiry-seconds` | `3` / `60` | Home count / request expiry |
 | `bounties.enabled` / `turrets.enabled` | `false` / `false` | Experimental: leave disabled on production |
 
-`/guns` is a chest catalog; operators can click to give weapons/ammo. Players craft marked guns and matching bullets; `/westgive` gives them. Right-click shoots; sneak + right-click reloads. Only tagged sticks and buttons work as guns or ammunition. See README for recipes. `bounties.enabled` needs **both Vault and a separate compatible economy provider**; Vault is a bridge, not the currency provider. The pooled bounty system remains experimental, has a manual reconciliation process, and cannot guarantee protection against kill trading. Back up economy and bounty data before testing it.
+`/quests` provides five UTC-reset daily kill quests with separate item rewards and persistent SQLite progress. The reward is recorded as claimed before item delivery; a crash in that window can require an admin to replace the reward. `/guns` is a chest catalog; operators can click to give weapons/ammo. Players craft marked guns and matching bullets; `/westgive` gives them. Right-click shoots; sneak + right-click reloads. `/scope` toggles approximate FOV zoom on sniper, AK-47 and assault rifle by reducing walk speed; client FOV settings can disable the visible effect. Only tagged sticks and buttons work as guns or ammunition. See README for recipes. `bounties.enabled` needs **both Vault and a separate compatible economy provider**; Vault is a bridge, not the currency provider. The pooled bounty system remains experimental, has a manual reconciliation process, and cannot guarantee protection against kill trading. Back up economy and bounty data before testing it.
 
 ## 3. Utilities and navigation
 
@@ -45,7 +45,7 @@ Prefer `online-mode=true`. Offline mode allows name impersonation; this plugin h
 
 ## 5. NPCs, events and engagement
 
-Citizens, Shopkeepers and Sentinel are separate projects; this plugin does not create traders, sheriff wanted levels, quests or hostile Sentinel NPCs. Test exact compatibility before installation. Sentinel is not automatically able to use Brineland's marked-stick guns. Holograms, leaderboard displays and multiplayer sleep are not included; use compatible plugins or vanilla settings after validating your version. The `/rules` chest and `/warp` chest are included.
+Citizens, Shopkeepers and Sentinel are separate projects; this plugin does not create traders, sheriff wanted levels, NPC quest interactions or hostile Sentinel NPCs. Test exact compatibility before installation. Sentinel is not automatically able to use Brineland's marked-stick guns. Holograms, leaderboard displays and multiplayer sleep are not included; use compatible plugins or vanilla settings after validating your version. The `/rules` chest and `/warp` chest are included.
 
 ## 6. Cross-play and Discord
 
@@ -56,3 +56,6 @@ Citizens, Shopkeepers and Sentinel are separate projects; this plugin does not c
 ## 7. Test before launch
 
 On a test copy: confirm plugin enabled in the startup log; test permissions, `/guns`, all recipes and reload, player combat/claims, `/warp`, `/rules`, `/admin`, TPA and homes. Spawn zombies/husks/skeletons at night in Survival, watch size/range/horse behavior, then visit suitable flat land beyond spawn and inspect structures. Restart to check persistence. Verify pack from first and third person; test memory, TPS and player counts. Confirm behavior with Citizens, economy, region protection, Geyser and anti-cheat before production. Automated mock tests are not a live Arclight, multiplayer, security or financial audit.
+
+## Schematic limitation
+The user-provided demo schematic is a 151×80×73 asset showcase containing 535 block entities, including signs and other stateful blocks. This release does **not** import or paste it. The procedural four-building frontier village is not the full requested collection of furnished houses and variants. Splitting, licensing, preserving block-entity data, claim-safe placement and live compatibility tests are still needed.

@@ -15,7 +15,7 @@ final class WestStructures implements Listener, TabExecutor {
     private final WildWestPlugin plugin;
     private final WestWorlds worlds;
     private final NamespacedKey checkedKey;
-    private static final List<String> TYPES=List.of("camp", "shack", "ranch", "trading_post");
+    private static final List<String> TYPES=List.of("camp", "shack", "ranch", "trading_post", "frontier_village");
     WestStructures(WildWestPlugin plugin, WestWorlds worlds) {
         this.plugin=plugin; this.worlds=worlds; this.checkedKey=new NamespacedKey(plugin,"structure_checked");
         Bukkit.getPluginManager().registerEvents(this,plugin);
@@ -54,9 +54,10 @@ final class WestStructures implements Listener, TabExecutor {
     }
     // Ground must be natural and nearly level; all blocks above it must be empty.
     // Never generate/load neighbouring chunks in order to place a structure.
-    private boolean clear(World w,int x,int y,int z) {
+    private boolean clear(World w,int x,int y,int z) {return clear(w,x,y,z,5);}
+    private boolean clear(World w,int x,int y,int z,int radius) {
         if(y< w.getMinHeight() || y+7>=w.getMaxHeight()) return false;
-        for(int dx=-5;dx<=5;dx++) for(int dz=-5;dz<=5;dz++) {
+        for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++) {
             int bx=x+dx,bz=z+dz;
             if(!w.isChunkLoaded(bx>>4,bz>>4)) return false;
             Material surface=w.getBlockAt(bx,y,bz).getType();
@@ -67,7 +68,9 @@ final class WestStructures implements Listener, TabExecutor {
     }
     private void block(World w,int x,int y,int z,Material type) { w.getBlockAt(x,y,z).setType(type,false); }
     boolean place(World w,int x,int y,int z,String type) {
-        if(!TYPES.contains(type) || !worlds.isWestWorld(w) || !clear(w,x,y,z)) return false;
+        if(!TYPES.contains(type) || !worlds.isWestWorld(w)) return false;
+        if(type.equals("frontier_village")) return village(w,x,y,z);
+        if(!clear(w,x,y,z)) return false;
         // Fill only one-block air depressions, using their existing natural material.
         for(int dx=-5;dx<=5;dx++) for(int dz=-5;dz<=5;dz++) {
             Block floor=w.getBlockAt(x+dx,y,z+dz);
@@ -112,6 +115,44 @@ final class WestStructures implements Listener, TabExecutor {
         }
         return true;
     }
+    private boolean village(World w,int x,int y,int z) {
+        // 31x31 area; no forced chunk loads or overwriting blocks above natural terrain.
+        if(!clear(w,x,y,z,15)) return false;
+        for(int dx=-15;dx<=15;dx++) for(int dz=-15;dz<=15;dz++) {
+            Block surface=w.getBlockAt(x+dx,y,z+dz);
+            if(surface.getType().isAir()) surface.setType(w.getBlockAt(x+dx,y-1,z+dz).getType(),false);
+            if(Math.abs(dx)<=1 || Math.abs(dz)<=1) block(w,x+dx,y+1,z+dz,Material.COARSE_DIRT);
+        }
+        Random random=new Random(w.getSeed() ^ ((long)x*341873128712L) ^ ((long)z*132897987541L));
+        Material[] walls={Material.OAK_PLANKS,Material.BIRCH_PLANKS,Material.ACACIA_PLANKS,Material.MANGROVE_PLANKS,
+                Material.BAMBOO_PLANKS,Material.PALE_OAK_PLANKS,Material.WARPED_PLANKS,Material.BRICKS,
+                Material.POLISHED_GRANITE,Material.WAXED_EXPOSED_COPPER,Material.TUFF_BRICKS,Material.PRISMARINE_BRICKS,Material.CHERRY_PLANKS};
+        Material[] roofs={Material.SPRUCE_PLANKS,Material.OAK_PLANKS,Material.MANGROVE_PLANKS,Material.DEEPSLATE_BRICKS};
+        String[] jobs={"Sheriff office","Saloon","General store","Common house"};
+        int i=0;
+        for(int dx:new int[]{-8,8}) for(int dz:new int[]{-8,8}) {
+            townBuilding(w,x+dx,y,z+dz,walls[random.nextInt(walls.length)],roofs[random.nextInt(roofs.length)],jobs[i++]);
+        }
+        return true;
+    }
+    private void townBuilding(World w,int x,int y,int z,Material wall,Material roof,String job) {
+        for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) {
+            block(w,x+dx,y+1,z+dz,Material.SPRUCE_PLANKS);
+            if(Math.abs(dx)==3 || Math.abs(dz)==3) for(int h=2;h<=4;h++) {
+                if(dz==3 && dx==0 && h<=3) continue;
+                block(w,x+dx,y+h,z+dz,wall);
+            }
+            block(w,x+dx,y+5,z+dz,roof);
+        }
+        block(w,x-3,y+3,z,Material.GLASS_PANE);block(w,x+3,y+3,z,Material.GLASS_PANE);
+        block(w,x,y+4,z,Material.LANTERN);
+        block(w,x-2,y+2,z-2,Material.CRAFTING_TABLE);block(w,x+2,y+2,z-2,Material.BARREL);
+        block(w,x-1,y+2,z-2,Material.FURNACE);block(w,x+1,y+2,z-2,Material.BOOKSHELF);
+        block(w,x+2,y+2,z+2,Material.OAK_SIGN);
+        if(w.getBlockAt(x+2,y+2,z+2).getState() instanceof Sign sign) {
+            sign.setLine(0,"Wild West");sign.setLine(1,job);sign.update();
+        }
+    }
     private void hut(World w,int x,int y,int z,boolean ruined) {
         for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) {
             block(w,x+dx,y+1,z+dz,Material.SPRUCE_PLANKS);
@@ -139,16 +180,16 @@ final class WestStructures implements Listener, TabExecutor {
             sender.sendMessage("§eScatter: "+mode+". Existing mode changes loaded old chunks: backup first; land claims are not checked.");
             return true;
         }
-        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch|trading_post> | /westbuild scatter <new|existing|off>");return true;}
+        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch|trading_post|frontier_village> | /westbuild scatter <new|existing|off>");return true;}
         Block target=p.getTargetBlockExact(16);
         if(target==null) {p.sendMessage("§cLook at a nearby natural ground block.");return true;}
         if(place(target.getWorld(),target.getX(),target.getY(),target.getZ(),args[0].toLowerCase(Locale.ROOT))) p.sendMessage("§aPlaced "+args[0]+".");
-        else p.sendMessage("§cNo placement: requires a nearly level 11x11 natural, empty, loaded area in the main world.");
+        else p.sendMessage("§cNo placement: requires a nearly level natural, empty, loaded area (31x31 for villages; 11x11 otherwise) in the main world.");
         return true;
     }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String label,String[] args) {
         if(!sender.hasPermission("brineland.structures.admin")) return List.of();
-        if(args.length==1) return List.of("camp","shack","ranch","trading_post","scatter").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if(args.length==1) return List.of("camp","shack","ranch","trading_post","frontier_village","scatter").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if(args.length==2 && args[0].equalsIgnoreCase("scatter")) return List.of("new","existing","off").stream().filter(x->x.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         return List.of();
     }

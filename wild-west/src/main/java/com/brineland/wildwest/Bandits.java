@@ -24,6 +24,7 @@ final class Bandits implements Listener {
     private final Map<UUID,Long> nextShot=new HashMap<>();
     private final Random random=new Random();
     private final BukkitTask task;
+    private boolean pathWarning,lookWarning;
     Bandits(WildWestPlugin plugin,WestWorlds worlds) {
         this.plugin=plugin; this.worlds=worlds; this.key=new NamespacedKey(plugin,"bandit");
         Bukkit.getPluginManager().registerEvents(this,plugin);
@@ -33,9 +34,19 @@ final class Bandits implements Listener {
     private boolean tagged(Entity entity) { return entity.getPersistentDataContainer().has(key,PersistentDataType.BYTE); }
     boolean supported(Entity e) {
         return e instanceof Monster && !e.hasMetadata("NPC") &&
-                (e.getType()==EntityType.ZOMBIE || e.getType()==EntityType.HUSK || e.getType()==EntityType.SKELETON);
+                (e.getType()==EntityType.ZOMBIE || e.getType()==EntityType.HUSK || e.getType()==EntityType.SKELETON || e.getType()==EntityType.PIGLIN || e.getType()==EntityType.ZOMBIFIED_PIGLIN);
     }
-    private void track(Entity entity) {if(supported(entity) && tagged(entity)) active.add(entity.getUniqueId());}
+    private void track(Entity entity) {
+        if(!supported(entity) || !tagged(entity)) return;
+        active.add(entity.getUniqueId());
+        // Restore a tagged outlaw's revolver if another event removed its equipment.
+        EntityEquipment eq=((LivingEntity)entity).getEquipment();
+        if(eq!=null) {
+            ItemStack held=eq.getItemInMainHand();
+            String gun=held.hasItemMeta()?held.getItemMeta().getPersistentDataContainer().get(new NamespacedKey(plugin,"gun"),PersistentDataType.STRING):null;
+            if(!"REVOLVER".equals(gun)) {eq.setItemInMainHand(plugin.makeGun(WildWestPlugin.Gun.REVOLVER,0));eq.setItemInMainHandDropChance(0);}
+        }
+    }
     private void inspect(Entity e) {
         if (tagged(e)) { track(e); return; }
         if (plugin.getConfig().getBoolean("bandits.enabled",true)
@@ -59,7 +70,8 @@ final class Bandits implements Listener {
         zombie.getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);
         if(zombie instanceof Zombie z) { z.setAdult(); z.setShouldBurnInDay(false); }
         if(zombie instanceof AbstractSkeleton skeleton) skeleton.setShouldBurnInDay(false);
-        zombie.setCustomName(zombie.getType()==EntityType.SKELETON?"§cOutlaw":"§6Bandit"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
+        if(zombie instanceof PiglinAbstract piglin) piglin.setImmuneToZombification(true);
+        zombie.setCustomName((zombie.getType()==EntityType.SKELETON || zombie.getType()==EntityType.PIGLIN || zombie.getType()==EntityType.ZOMBIFIED_PIGLIN)?"§cOutlaw":"§6Bandit"); zombie.setCustomNameVisible(true); zombie.setCanPickupItems(false);
         EntityEquipment eq=zombie.getEquipment();
         if(eq!=null) {
             eq.setHelmet(clothes(Material.LEATHER_HELMET, Color.fromRGB(89,52,30))); eq.setHelmetDropChance(0);
@@ -88,7 +100,7 @@ final class Bandits implements Listener {
                 plugin.getConfig().getDouble("bandits.groups.rare-chance",0.1),
                 plugin.getConfig().getInt("bandits.groups.rare-max-size",7),available);
         World world=leader.getWorld(); Location base=leader.getLocation();
-        EntityType[] choices={EntityType.ZOMBIE,EntityType.HUSK,EntityType.SKELETON};
+        EntityType[] choices={EntityType.ZOMBIE,EntityType.HUSK,EntityType.SKELETON,EntityType.PIGLIN};
         for(int i=0;i<additional;i++) {
             Location candidate=findSafeSpot(world,base);
             if(candidate==null) continue;
@@ -140,10 +152,13 @@ final class Bandits implements Listener {
                 double d=p.getLocation().distanceSquared(z.getLocation()); if(d<dist && z.hasLineOfSight(p)) {dist=d;closest=p;}
             }
             if(closest==null) continue;
-            z.lookAt(closest);
+            try {z.lookAt(closest);} catch(RuntimeException | LinkageError ex) {
+                if(!lookWarning) {plugin.getLogger().warning("Outlaw look control unavailable on this server; shooting will continue.");lookWarning=true;}
+            }
             if(z.getVehicle() instanceof Horse horse && dist>64) {
-                // Paper pathfinding gives the horse a chance to chase; terrain may block its path.
-                horse.getPathfinder().moveTo(closest,1.1);
+                // Some hybrid servers do not implement Paper pathfinding; never stop the shooting task for it.
+                try {var path=horse.getPathfinder();if(path!=null)path.moveTo(closest,1.1);}
+                catch(RuntimeException | LinkageError ex) {if(!pathWarning){plugin.getLogger().warning("Horse pathfinding unavailable; mounted outlaws can still shoot.");pathWarning=true;}}
             }
             Vector direction=closest.getEyeLocation().toVector().subtract(z.getEyeLocation().toVector());
             if(direction.lengthSquared()<0.01) continue;
