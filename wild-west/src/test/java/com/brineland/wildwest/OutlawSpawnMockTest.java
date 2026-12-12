@@ -22,6 +22,7 @@ class OutlawSpawnMockTest {
     @BeforeEach void setup() {
         server=MockBukkit.mock(); server.addSimpleWorld("world"); plugin=MockBukkit.load(WildWestPlugin.class);
         plugin.getConfig().set("bandits.spawn-chance",1.0);
+        plugin.getConfig().set("bandits.groups.rare-chance",0.0);
         plugin.getConfig().set("bandits.groups.min-size",3); plugin.getConfig().set("bandits.groups.max-size",3);
         scope=mock(WestWorlds.class); world=mock(World.class); when(scope.isWestWorld(world)).thenReturn(true);
         when(world.getMinHeight()).thenReturn(-64); when(world.getMaxHeight()).thenReturn(320);

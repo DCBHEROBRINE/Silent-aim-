@@ -51,6 +51,7 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         Objects.requireNonNull(getCommand("westgive")).setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this,this);
         saveDefaultConfig();
+        migrateOldDefaults();
         westWorlds = new WestWorlds(this);
         bandits = new Bandits(this,westWorlds);
         var structures = new WestStructures(this,westWorlds);
@@ -64,6 +65,11 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
             Objects.requireNonNull(getCommand(name)).setExecutor(essentials);
             Objects.requireNonNull(getCommand(name)).setTabCompleter(essentials);
         }
+        var menus=new ServerMenus(this);
+        for(String name:List.of("admin","rules","craft","enderchest","msg","reply")) {
+            Objects.requireNonNull(getCommand(name)).setExecutor(menus);
+            Objects.requireNonNull(getCommand(name)).setTabCompleter(menus);
+        }
         var bountyCommand=Objects.requireNonNull(getCommand("bounty"));
         if(getConfig().getBoolean("bounties.enabled",false) && Bukkit.getPluginManager().isPluginEnabled("Vault")) {
             try {bounties=new Bounties(this); bountyCommand.setExecutor(bounties); bountyCommand.setTabCompleter(bounties);}
@@ -73,6 +79,19 @@ public class WildWestPlugin extends JavaPlugin implements Listener, TabExecutor 
         for (Gun g : Gun.values()) registerRecipes(g);
         Bukkit.getOnlinePlayers().forEach(this::discoverRecipes);
         getLogger().info("Experimental guns enabled. Test on a non-production server first.");
+    }
+    private void migrateOldDefaults() {
+        if(getConfig().getBoolean("migrations.automatic-structures-v05",false)) return;
+        // The owner requested automatic placement on the downloaded main world.
+        // This one-time migration updates old defaults; thereafter admin changes are respected.
+        if(getConfig().getInt("bandits.groups.min-size",2)==2 && getConfig().getInt("bandits.groups.max-size",4)==4) {
+            getConfig().set("bandits.groups.min-size",3); getConfig().set("bandits.groups.max-size",5);
+        }
+        getConfig().set("structures.auto-scatter",true);
+        getConfig().set("structures.existing-chunks",true);
+        getConfig().set("migrations.automatic-structures-v05",true);
+        saveConfig();
+        getLogger().warning("Automatic structures enabled for existing main-world chunks. Back up your world; land claims are NOT checked. Disable in config.yml if needed.");
     }
     @Override public void onDisable() { if(bandits!=null) bandits.shutdown(); if(essentials!=null) essentials.shutdown(); if(bounties!=null) bounties.shutdown(); if(turrets!=null) turrets.shutdown(); lastShot.clear(); }
     private void registerRecipes(Gun g) {
