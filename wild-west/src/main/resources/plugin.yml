@@ -1,11 +1,29 @@
 name: BrinelandWildWest
-version: '0.4.0-dev'
+version: '0.5.0-dev'
 load: STARTUP
 main: com.brineland.wildwest.WildWestPlugin
 api-version: '26.3'
 softdepend: [Vault]
 description: Experimental gun module for Brineland Wild West
 commands:
+  msg:
+    description: Send a private message
+    permission: brineland.msg
+  reply:
+    description: Reply to a private message
+    permission: brineland.reply
+  admin:
+    description: Open the limited Brineland admin panel
+    permission: brineland.admin
+  rules:
+    description: View server rules
+    permission: brineland.rules
+  craft:
+    description: Open a portable crafting table
+    permission: brineland.craft
+  enderchest:
+    description: Open your ender chest
+    permission: brineland.enderchest
   spawn:
     description: Brineland spawn command
     permission: brineland.essentials.spawn
@@ -61,13 +79,25 @@ commands:
     permission: brineland.guns.view
   westbuild:
     description: Place a small Wild West structure on flat natural ground
-    usage: /westbuild <camp|shack|ranch|scatter>
+    usage: /westbuild <camp|shack|ranch|trading_post|scatter>
     permission: brineland.structures.admin
   westgive:
     description: Give a gun or ammunition
     usage: /westgive <player> <gun|ammo> <type> [amount]
     permission: brineland.guns.give
 permissions:
+  brineland.msg:
+    default: true
+  brineland.reply:
+    default: true
+  brineland.admin:
+    default: op
+  brineland.rules:
+    default: true
+  brineland.craft:
+    default: op
+  brineland.enderchest:
+    default: op
   brineland.structures.admin:
     default: op
   brineland.turret.admin:
