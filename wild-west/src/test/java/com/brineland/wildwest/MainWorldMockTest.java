@@ -1,7 +1,6 @@
 package com.brineland.wildwest;
 
 import org.bukkit.World;
-import org.bukkit.generator.ChunkGenerator;
 import org.junit.jupiter.api.*;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -14,10 +13,10 @@ class MainWorldMockTest {
         plugin=MockBukkit.load(WildWestPlugin.class);
     }
     @AfterEach void teardown() { MockBukkit.unmock(); }
-    @Test void generatorIsAvailableForServerWorldConfiguration() {
-        ChunkGenerator generator=plugin.getDefaultWorldGenerator("world",null);
-        assertNotNull(generator); assertTrue(generator.shouldGenerateNoise());
-        assertTrue(plugin.getDefaultBiomeProvider("world",null) instanceof WestBiomeProvider);
+    @Test void noCustomWorldGeneratorIsExposed() {
+        assertNull(plugin.getDefaultWorldGenerator("world",null));
+        assertNull(plugin.getDefaultBiomeProvider("world",null));
+        assertNull(plugin.getCommand("westworld"));
     }
     @Test void mainWorldIsEligibleForBanditsWithoutCreatingExtraWorld() {
         World main=server.getWorlds().get(0);

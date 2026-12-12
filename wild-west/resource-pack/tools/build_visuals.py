@@ -98,6 +98,15 @@ rect((4,20,4,27),'#596466'); rect((20,52,20,59),'#596466')
 # Correct arm overlays, kept transparent otherwise; add cuffs.
 for b in [(40,28,55,31),(36,60,51,63)]: rect(b,'#705039')
 put_png('assets/minecraft/textures/entity/zombie/zombie.png',skin)
+# A husk uses the same humanoid texture layout. Skeletons use a skull face.
+put_png('assets/minecraft/textures/entity/zombie/husk.png',skin)
+skull=skin.copy(); sd=ImageDraw.Draw(skull)
+for b in [(8,0,15,7),(16,0,23,7),(0,8,7,15),(8,8,15,15),(16,8,23,15),(24,8,31,15)]: sd.rectangle(b,fill='#c4bd9d')
+sd.rectangle((8,8,15,9),fill='#44352b')
+sd.rectangle((9,10,10,11),fill='#241f1b'); sd.rectangle((13,10,14,11),fill='#241f1b')
+sd.rectangle((8,12,15,15),fill='#6f2925'); sd.rectangle((9,12,14,12),fill='#baaa85')
+sd.rectangle((10,13,13,13),fill='#d8cfab')
+put_png('assets/minecraft/textures/entity/skeleton/skeleton.png',skull)
 
 out=io.BytesIO()
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:

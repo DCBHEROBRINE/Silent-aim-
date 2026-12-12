@@ -1,5 +1,5 @@
 name: BrinelandWildWest
-version: '0.2.0-dev'
+version: '0.3.0-dev'
 load: STARTUP
 main: com.brineland.wildwest.WildWestPlugin
 api-version: '26.3'
@@ -59,15 +59,17 @@ commands:
     description: Open the gun catalog
     usage: /guns
     permission: brineland.guns.view
-  westworld:
-    description: Create and visit a four-biome Wild West world
-    usage: /westworld <create|tp> <name> [seed]
-    permission: brineland.world.manage
+  westbuild:
+    description: Place a small Wild West structure on flat natural ground
+    usage: /westbuild <camp|shack|ranch>
+    permission: brineland.structures.admin
   westgive:
     description: Give a gun or ammunition
     usage: /westgive <player> <gun|ammo> <type> [amount]
     permission: brineland.guns.give
 permissions:
+  brineland.structures.admin:
+    default: op
   brineland.turret.admin:
     default: op
   brineland.turret.place:
@@ -104,8 +106,6 @@ permissions:
     default: true
   brineland.essentials.tpdeny:
     default: true
-  brineland.world.manage:
-    default: op
   brineland.guns.view:
     default: true
   brineland.guns.give:
