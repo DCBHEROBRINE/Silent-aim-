@@ -1,0 +1,113 @@
+name: BrinelandWildWest
+version: '0.1.0-dev'
+main: com.brineland.wildwest.WildWestPlugin
+api-version: '26.3'
+softdepend: [Vault]
+description: Experimental gun module for Brineland Wild West
+commands:
+  spawn:
+    description: Brineland spawn command
+    permission: brineland.essentials.spawn
+  setspawn:
+    description: Brineland setspawn command
+    permission: brineland.essentials.setspawn
+  home:
+    description: Brineland home command
+    permission: brineland.essentials.home
+  sethome:
+    description: Brineland sethome command
+    permission: brineland.essentials.sethome
+  delhome:
+    description: Brineland delhome command
+    permission: brineland.essentials.delhome
+  homes:
+    description: Brineland homes command
+    permission: brineland.essentials.homes
+  warp:
+    description: Brineland warp command
+    permission: brineland.essentials.warp
+  setwarp:
+    description: Brineland setwarp command
+    permission: brineland.essentials.setwarp
+  delwarp:
+    description: Brineland delwarp command
+    permission: brineland.essentials.delwarp
+  warps:
+    description: Brineland warps command
+    permission: brineland.essentials.warps
+  back:
+    description: Brineland back command
+    permission: brineland.essentials.back
+  tpa:
+    description: Brineland tpa command
+    permission: brineland.essentials.tpa
+  tpaccept:
+    description: Brineland tpaccept command
+    permission: brineland.essentials.tpaccept
+  tpdeny:
+    description: Brineland tpdeny command
+    permission: brineland.essentials.tpdeny
+  turret:
+    description: Give a turret item
+    usage: /turret give <player>
+    permission: brineland.turret.admin
+  bounty:
+    description: View or add bounties
+    usage: /bounty [list|set|audit|resolve]
+  guns:
+    description: Open the gun catalog
+    usage: /guns
+    permission: brineland.guns.view
+  westworld:
+    description: Create and visit a four-biome Wild West world
+    usage: /westworld <create|tp> <name> [seed]
+    permission: brineland.world.manage
+  westgive:
+    description: Give a gun or ammunition
+    usage: /westgive <player> <gun|ammo> <type> [amount]
+    permission: brineland.guns.give
+permissions:
+  brineland.turret.admin:
+    default: op
+  brineland.turret.place:
+    default: op
+  brineland.bounty.use:
+    default: true
+  brineland.bounty.admin:
+    default: op
+  brineland.essentials.spawn:
+    default: true
+  brineland.essentials.setspawn:
+    default: op
+  brineland.essentials.home:
+    default: true
+  brineland.essentials.sethome:
+    default: true
+  brineland.essentials.delhome:
+    default: true
+  brineland.essentials.homes:
+    default: true
+  brineland.essentials.warp:
+    default: true
+  brineland.essentials.setwarp:
+    default: op
+  brineland.essentials.delwarp:
+    default: op
+  brineland.essentials.warps:
+    default: true
+  brineland.essentials.back:
+    default: true
+  brineland.essentials.tpa:
+    default: true
+  brineland.essentials.tpaccept:
+    default: true
+  brineland.essentials.tpdeny:
+    default: true
+  brineland.world.manage:
+    default: op
+  brineland.guns.view:
+    default: true
+  brineland.guns.give:
+    default: op
+  brineland.guns.fire:
+    default: true

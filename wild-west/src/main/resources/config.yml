@@ -1,0 +1,25 @@
+bandits:
+  enabled: true
+  spawn-chance: 1.0
+  max-loaded: 50
+  range: 24
+  damage: 5
+  shot-interval-ticks: 40
+
+essentials:
+  max-homes: 3
+  tpa-expiry-seconds: 60
+
+bounties:
+  enabled: false # Enable only after testing Vault and your economy provider.
+  min-cents: 100
+  max-cents: 10000000
+  pair-cooldown-hours: 24
+
+turrets:
+  enabled: false # Experimental; test region-protection behavior before enabling.
+  max-loaded: 20
+  capacity: 200
+  range: 16
+  damage: 4
+  interval-ticks: 10
