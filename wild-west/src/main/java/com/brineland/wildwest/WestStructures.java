@@ -15,7 +15,7 @@ final class WestStructures implements Listener, TabExecutor {
     private final WildWestPlugin plugin;
     private final WestWorlds worlds;
     private final NamespacedKey checkedKey;
-    private static final List<String> TYPES=List.of("camp", "shack", "ranch");
+    private static final List<String> TYPES=List.of("camp", "shack", "ranch", "trading_post");
     WestStructures(WildWestPlugin plugin, WestWorlds worlds) {
         this.plugin=plugin; this.worlds=worlds; this.checkedKey=new NamespacedKey(plugin,"structure_checked");
         Bukkit.getPluginManager().registerEvents(this,plugin);
@@ -31,7 +31,7 @@ final class WestStructures implements Listener, TabExecutor {
     }
     @EventHandler(ignoreCancelled=true) public void onChunk(ChunkLoadEvent event) {
         if(!plugin.getConfig().getBoolean("structures.auto-scatter",true) || !worlds.isWestWorld(event.getWorld())) return;
-        if(!event.isNewChunk() && !plugin.getConfig().getBoolean("structures.existing-chunks",false)) return;
+        if(!event.isNewChunk() && !plugin.getConfig().getBoolean("structures.existing-chunks",true)) return;
         World w=event.getWorld(); int cx=event.getChunk().getX(), cz=event.getChunk().getZ();
         int chance=Math.max(20,plugin.getConfig().getInt("structures.one-in-chunks",40));
         int x=(cx<<4)+8,z=(cz<<4)+8;
@@ -88,6 +88,19 @@ final class WestStructures implements Listener, TabExecutor {
             }
         } else if(type.equals("shack")) {
             hut(w,x,y,z,true);
+        } else if(type.equals("trading_post")) {
+            // Covered counter, open front and simple chai-stall seating.
+            for(int dx=-3;dx<=3;dx++) for(int dz=-2;dz<=2;dz++) {
+                if(dz==-2 || Math.abs(dx)==3) for(int h=1;h<=3;h++) block(w,x+dx,y+h,z+dz,Material.OAK_PLANKS);
+                block(w,x+dx,y+4,z+dz,Material.SPRUCE_PLANKS);
+            }
+            for(int dx=-2;dx<=2;dx++) block(w,x+dx,y+1,z+1,Material.OAK_FENCE);
+            block(w,x-1,y+1,z+3,Material.OAK_STAIRS); block(w,x+1,y+1,z+3,Material.OAK_STAIRS);
+            block(w,x,y+1,z+4,Material.CAULDRON);
+            block(w,x,y+1,z-1,Material.CHEST);
+            if(w.getBlockAt(x,y+1,z-1).getState() instanceof Chest c) {
+                c.getBlockInventory().addItem(new ItemStack(Material.BREAD,3),new ItemStack(Material.COCOA_BEANS,3)); c.update();
+            }
         } else {
             // Pasture with an open entrance and a compact, open-front stable.
             for(int dx=-5;dx<=5;dx++) for(int dz=-5;dz<=5;dz++)
@@ -126,7 +139,7 @@ final class WestStructures implements Listener, TabExecutor {
             sender.sendMessage("§eScatter: "+mode+". Existing mode changes loaded old chunks: backup first; land claims are not checked.");
             return true;
         }
-        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch> | /westbuild scatter <new|existing|off>");return true;}
+        if(args.length!=1 || !TYPES.contains(args[0].toLowerCase(Locale.ROOT))) {sender.sendMessage("§e/westbuild <camp|shack|ranch|trading_post> | /westbuild scatter <new|existing|off>");return true;}
         Block target=p.getTargetBlockExact(16);
         if(target==null) {p.sendMessage("§cLook at a nearby natural ground block.");return true;}
         if(place(target.getWorld(),target.getX(),target.getY(),target.getZ(),args[0].toLowerCase(Locale.ROOT))) p.sendMessage("§aPlaced "+args[0]+".");
@@ -135,7 +148,7 @@ final class WestStructures implements Listener, TabExecutor {
     }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String label,String[] args) {
         if(!sender.hasPermission("brineland.structures.admin")) return List.of();
-        if(args.length==1) return List.of("camp","shack","ranch","scatter").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if(args.length==1) return List.of("camp","shack","ranch","trading_post","scatter").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if(args.length==2 && args[0].equalsIgnoreCase("scatter")) return List.of("new","existing","off").stream().filter(x->x.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         return List.of();
     }

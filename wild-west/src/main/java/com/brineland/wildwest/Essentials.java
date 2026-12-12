@@ -5,6 +5,10 @@ import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import java.io.*;
@@ -18,6 +22,30 @@ final class Essentials implements TabExecutor, Listener {
     private final YamlConfiguration data;
     private final Map<UUID,Request> requests=new HashMap<>();
     private record Request(UUID sender,long expires) {}
+    private static final class WarpMenu implements InventoryHolder {
+        Inventory inv; final Map<Integer,String> names=new HashMap<>();
+        @Override public Inventory getInventory(){return inv;}
+    }
+    private void openWarps(Player p) {
+        WarpMenu holder=new WarpMenu(); holder.inv=Bukkit.createInventory(holder,54,"Server Warps"); int i=0;
+        for(String name:keys("warps").stream().sorted().toList()) {
+            if(i>=54) break;
+            ItemStack item=new ItemStack(Material.COMPASS); ItemMeta meta=item.getItemMeta();
+            meta.setDisplayName("§e"+name); meta.setLore(List.of("§7Click to teleport")); item.setItemMeta(meta);
+            holder.names.put(i,name); holder.inv.setItem(i++,item);
+        }
+        if(keys("warps").size()>54) p.sendMessage("§eShowing 54 warps; use /warps for the full list.");
+        p.openInventory(holder.inv);
+    }
+    @EventHandler public void onWarpClick(InventoryClickEvent e) {
+        if(!(e.getView().getTopInventory().getHolder() instanceof WarpMenu menu)) return;
+        e.setCancelled(true);
+        if(e.getClickedInventory()!=e.getView().getTopInventory() || !(e.getWhoClicked() instanceof Player p)) return;
+        if(!p.hasPermission("brineland.essentials.warp")) {p.closeInventory();return;}
+        String name=menu.names.get(e.getRawSlot());
+        if(name!=null) {p.closeInventory();tp(p,data.getLocation("warps."+name));}
+    }
+    @EventHandler public void onWarpDrag(InventoryDragEvent e) {if(e.getView().getTopInventory().getHolder() instanceof WarpMenu) e.setCancelled(true);}
     Essentials(WildWestPlugin plugin) {
         this.plugin=plugin; file=new File(plugin.getDataFolder(),"essentials-data.yml");
         data=YamlConfiguration.loadConfiguration(file);
@@ -60,7 +88,7 @@ final class Essentials implements TabExecutor, Listener {
             case "delhome" -> {key=args.length==0?"home":name(args[0]); String path=base+".homes."+key; if(args.length>1 || !validName(key) || !data.contains(path)) {p.sendMessage("§cHome not found."); break;} data.set(path,null); save(); p.sendMessage("§aHome deleted.");}
             case "homes" -> {var list=keys(base+".homes"); p.sendMessage(list.isEmpty()?"§eNo homes saved.":"§eHomes: "+String.join(", ",list));}
             case "setwarp" -> {if(args.length!=1 || !validName(args[0])) {p.sendMessage("§cUsage: /setwarp <name>"); break;} key=name(args[0]); data.set("warps."+key,p.getLocation()); save(); p.sendMessage("§aWarp saved: "+key);}
-            case "warp" -> {if(args.length!=1 || !validName(args[0])) {p.sendMessage("§cUsage: /warp <name>"); break;} tp(p,data.getLocation("warps."+name(args[0])));}
+            case "warp" -> {if(args.length==0) {openWarps(p);break;} if(args.length!=1 || !validName(args[0])) {p.sendMessage("§cUsage: /warp [name]"); break;} tp(p,data.getLocation("warps."+name(args[0])));}
             case "delwarp" -> {if(args.length!=1 || !validName(args[0]) || !data.contains("warps."+name(args[0]))) {p.sendMessage("§cWarp not found."); break;} data.set("warps."+name(args[0]),null); save(); p.sendMessage("§aWarp deleted.");}
             case "warps" -> {var list=keys("warps"); p.sendMessage(list.isEmpty()?"§eNo warps saved.":"§eWarps: "+String.join(", ",list));}
             case "back" -> tp(p,data.getLocation(base+".back"));
