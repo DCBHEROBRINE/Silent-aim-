@@ -84,10 +84,6 @@ commands:
     description: Open the gun catalog
     usage: /guns
     permission: brineland.guns.view
-  westbuild:
-    description: Place a small Wild West structure on flat natural ground
-    usage: /westbuild <camp|shack|ranch|trading_post|frontier_village|scatter>
-    permission: brineland.structures.admin
   westgive:
     description: Give a gun or ammunition
     usage: /westgive <player> <gun|ammo> <type> [amount]
@@ -108,8 +104,6 @@ permissions:
   brineland.craft:
     default: op
   brineland.enderchest:
-    default: op
-  brineland.structures.admin:
     default: op
   brineland.turret.admin:
     default: op

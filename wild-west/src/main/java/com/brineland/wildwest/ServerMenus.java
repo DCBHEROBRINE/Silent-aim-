@@ -28,8 +28,6 @@ final class ServerMenus implements Listener, TabExecutor {
         if(admin) {
             inv.setItem(10,item(Material.SUNFLOWER,"§eSet day",List.of("§7Change your world's time")));
             inv.setItem(11,item(Material.WATER_BUCKET,"§bClear weather",List.of("§7Change your world's weather")));
-            inv.setItem(13,item(Material.ZOMBIE_HEAD,"§6Toggle outlaws",List.of("§7Enabled: "+plugin.getConfig().getBoolean("bandits.enabled",true))));
-            inv.setItem(15,item(Material.OAK_PLANKS,"§6Toggle automatic structures",List.of("§7Enabled: "+plugin.getConfig().getBoolean("structures.auto-scatter",true),"§cBackup first; claims are not checked")));
         } else {
             List<String> rules=plugin.getConfig().getStringList("rules");
             if(rules.isEmpty()) rules=List.of("Be respectful.","Do not cheat or grief.","Follow staff instructions.");
@@ -69,13 +67,10 @@ final class ServerMenus implements Listener, TabExecutor {
         switch(e.getRawSlot()) {
             case 10 -> {p.getWorld().setTime(1000);p.sendMessage("§aTime set to day.");}
             case 11 -> {p.getWorld().setStorm(false);p.getWorld().setThundering(false);p.sendMessage("§aWeather cleared.");}
-            case 13 -> toggle("bandits.enabled");
-            case 15 -> toggle("structures.auto-scatter");
             default -> {return;}
         }
         open(p,true);
     }
-    private void toggle(String path) {plugin.getConfig().set(path,!plugin.getConfig().getBoolean(path,true));plugin.saveConfig();}
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
         UUID id=e.getPlayer().getUniqueId(); replies.remove(id); replies.values().removeIf(id::equals);
     }
